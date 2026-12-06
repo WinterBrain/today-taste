@@ -46,6 +46,10 @@ const token = () => crypto.randomBytes(24).toString('hex');
 const parseJson = (v,f=[]) => { try { return JSON.parse(v||''); } catch(e) { return f; } };
 const safeUser = r => r ? {id:r.id,name:r.name,username:r.username,role:r.role,active:!!r.active,mustChangePassword:!!r.must_change_password,lastLogin:r.last_login} : null;
 const audit = (userId, action, entityType, entityId, detail={}) => db.prepare('INSERT INTO audit_logs(user_id,action,entity_type,entity_id,detail) VALUES(?,?,?,?,?)').run(userId||null,action,entityType,String(entityId??''),JSON.stringify(detail));
+// 운영자 텔레그램 알림(TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT_ID 가 있을 때만). 실패해도 신청 처리에는 영향 없음
+const tgAlert = text => { const t=process.env.TELEGRAM_BOT_TOKEN, c=process.env.TELEGRAM_CHAT_ID; if(!t||!c||typeof fetch!=='function') return;
+  fetch(`https://api.telegram.org/bot${t}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:c,text,disable_web_page_preview:true})}).catch(e=>console.warn('텔레그램 알림 실패',e.message)); };
+const appLine = id => { const r=db.prepare('SELECT a.name,a.age,g.name gname,s.date,s.start_time FROM applications a JOIN groups g ON g.id=a.group_id JOIN schedules s ON s.id=a.schedule_id WHERE a.id=?').get(id); return r?`${r.gname}\n${r.date} ${r.start_time} · ${r.name}(${r.age})`:''; };
 const notify = (applicationId,type,payload={}) => db.prepare('INSERT INTO notifications(application_id,type,payload,status) VALUES(?,?,?,?)').run(applicationId,type,JSON.stringify(payload),'queued');
 // 이름 가림·직업 목록은 신청자 화면과 같은 규칙을 쓰도록 core.js 에서 가져온다
 const {maskName,JOBS,NAME_MAX,cleanFreeSlots} = require('./public/assets/js/core.js');
@@ -119,8 +123,8 @@ app.post('/api/public/applications',(req,res)=>{
   try{
     const r=db.prepare(`INSERT INTO applications(group_id,schedule_id,name,age,job,mbti,phone,ad_source,preferred_times,selection_method,motivation,marketing_ok)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(s.group_id,s.id,name,age,String(b.job).trim(),String(b.mbti||'').toUpperCase().trim(),phone,String(b.ad_source||'직접/기타'),JSON.stringify(freeTimes),String(b.selection_method||'직접'),motivation,b.marketing_ok?1:0);
-    audit(null,'application_created','application',r.lastInsertRowid,{schedule_id:s.id}); res.json({ok:true,id:r.lastInsertRowid,status:'접수'});
-  }catch(e){ if(String(e.message).includes('UNIQUE')) return res.status(409).json({error:'이미 이 일정에 같은 번호로 신청했어요. 신청 현황은 카카오톡 채널로 문의해 주세요.'}); throw e; }
+    audit(null,'application_created','application',r.lastInsertRowid,{schedule_id:s.id}); tgAlert(`📝 새 신청이 들어왔어요\n${appLine(r.lastInsertRowid)}\n운영콘솔에서 확인: /admin.html`); res.json({ok:true,id:r.lastInsertRowid,status:'접수'});
+  }catch(e){ if(String(e.message).includes('UNIQUE')) return res.status(409).json({error:'이미 이 일정에 같은 번호로 신청했어요. 신청 현황은 인스타그램 DM으로 문의해 주세요.'}); throw e; }
 });
 app.get('/api/public/participation/:token',(req,res)=>{
   const a=db.prepare(`SELECT a.id,a.name,a.status,a.payment_deadline,CAST(ROUND((julianday(a.payment_deadline)-julianday('now','localtime'))*86400) AS INTEGER) payment_seconds_left,g.name group_name,g.cover_url,g.status group_status,s.cancelled,s.date,s.start_time,s.end_time,s.place,s.fee
@@ -132,10 +136,15 @@ app.post('/api/public/participation/:token',(req,res)=>{
   const a=db.prepare(`SELECT a.*,s.fee,s.cancelled,g.status group_status,(datetime(s.date||' '||s.start_time)<=datetime('now','localtime')) started FROM applications a JOIN schedules s ON s.id=a.schedule_id JOIN groups g ON g.id=a.group_id WHERE a.participation_token=? AND ${LINK_VALID_SQL}`).get(req.params.token);
   if(!a||a.status!=='승인') return res.status(400).json({error:'이미 처리되었거나 유효하지 않은 링크입니다.'});
   if(req.body.accept!==false&&a.started) return res.status(400).json({error:'이미 시작한 모임이라 참여할 수 없어요.'});
-  if(req.body.accept!==false&&(a.cancelled||a.group_status==='폐쇄')) return res.status(400).json({error:'일정이 취소되어 참여할 수 없어요. 카카오톡 채널로 문의해 주세요.'});
-  if(req.body.accept===false){ db.prepare("UPDATE applications SET status='참여포기',participation_token=NULL WHERE id=?").run(a.id); notify(a.id,'participation_declined'); audit(null,'participation_declined','application',a.id); return res.json({ok:true,status:'참여포기'}); }
+  if(req.body.accept!==false&&(a.cancelled||a.group_status==='폐쇄')) return res.status(400).json({error:'일정이 취소되어 참여할 수 없어요. 인스타그램 DM으로 문의해 주세요.'});
+  if(req.body.accept===false){ db.prepare("UPDATE applications SET status='참여포기',participation_token=NULL WHERE id=?").run(a.id); notify(a.id,'participation_declined'); audit(null,'participation_declined','application',a.id); tgAlert(`🙅 참여 포기\n${appLine(a.id)}`); return res.json({ok:true,status:'참여포기'}); }
+  // 무료(0원) 일정은 입금 단계 없이 바로 확정한다(정원이 찼으면 거절)
+  if(Number(a.fee)===0){ const c=db.prepare("SELECT COUNT(*) c FROM applications a JOIN schedules s ON s.id=a.schedule_id WHERE a.schedule_id=? AND a.status IN ('확정','참석완료','평가완료')").get(a.schedule_id).c; const cap=db.prepare('SELECT capacity FROM schedules WHERE id=?').get(a.schedule_id).capacity;
+    if(c>=cap) return res.status(400).json({error:'아쉽게도 정원이 먼저 찼어요. 인스타그램 DM으로 문의해 주세요.'});
+    db.prepare("UPDATE applications SET status='확정',participation_confirmed_at=datetime('now','localtime'),paid_at=datetime('now','localtime'),payment_deadline=NULL WHERE id=?").run(a.id);
+    notify(a.id,'payment_confirmed',{free:true}); audit(null,'participation_accepted','application',a.id,{free:true}); tgAlert(`✅ 참여 확정(무료)\n${appLine(a.id)}`); return res.json({ok:true,status:'확정',fee:0}); }
   db.prepare("UPDATE applications SET status='입금대기',participation_confirmed_at=datetime('now','localtime'),payment_deadline=datetime('now','localtime','+10 hours') WHERE id=?").run(a.id);
-  notify(a.id,'payment_instruction',{manual:true}); audit(null,'participation_accepted','application',a.id); const n=db.prepare("SELECT a.payment_deadline,CAST(ROUND((julianday(a.payment_deadline)-julianday('now','localtime'))*86400) AS INTEGER) payment_seconds_left FROM applications a WHERE a.id=?").get(a.id); res.json({ok:true,status:'입금대기',paymentDeadline:n.payment_deadline,paymentSecondsLeft:n.payment_seconds_left,payment:paymentInfo(),fee:a.fee});
+  notify(a.id,'payment_instruction',{manual:true}); audit(null,'participation_accepted','application',a.id); tgAlert(`💳 참여 수락, 입금 대기\n${appLine(a.id)}`); const n=db.prepare("SELECT a.payment_deadline,CAST(ROUND((julianday(a.payment_deadline)-julianday('now','localtime'))*86400) AS INTEGER) payment_seconds_left FROM applications a WHERE a.id=?").get(a.id); res.json({ok:true,status:'입금대기',paymentDeadline:n.payment_deadline,paymentSecondsLeft:n.payment_seconds_left,payment:paymentInfo(),fee:a.fee});
 });
 app.get('/participation/:token',(req,res)=>res.sendFile(path.join(__dirname,'public','participation.html')));
 

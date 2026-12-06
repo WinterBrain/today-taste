@@ -199,7 +199,7 @@
   function faqList(items) {
     return `<div class="faq">${items.map(([q, a]) => `<details><summary><span>${esc(q)}</span>${UI.icon('plus', 'icon icon-sm')}</summary><p>${esc(a)}</p></details>`).join('')}</div>`;
   }
-  const askChannel = () => `<p class="ask">찾는 답이 없나요? <a class="text-link" href="${esc(SITE.kakaoChannelUrl)}" target="_blank" rel="noopener">카카오톡 채널로 물어보기</a><span>${esc(SITE.csHours)}</span></p>`;
+  const askChannel = () => `<p class="ask">찾는 답이 없나요? <a class="text-link" href="${esc(SITE.contactUrl)}" target="_blank" rel="noopener">인스타그램 DM으로 물어보기</a><span>${esc(SITE.csHours)}</span></p>`;
 
   // [제목, 설명, 걸리는 시간]. 홈 "처음이라면"과 이용 안내에서 같이 쓴다
   const STEPS = [
@@ -227,14 +227,14 @@
       ['입금했는데 정원이 먼저 찼다면요?', '입금을 확인할 때 자리가 이미 찼다면 입금액을 전액 돌려드려요. 환불 계좌는 모임장이 따로 연락해 여쭤볼게요.'],
     ]],
     ['취소·환불', [
-      ['입금 전에 취소할 수 있나요?', '네, 입금 전에는 비용 없이 취소돼요. 모임장이 연락할 때 참여하기 어렵다고 말씀해 주시거나, 카카오톡 채널로 알려주세요.'],
-      ['입금 후 취소하면 얼마나 돌려받나요?', `모임일 자정을 기준으로 이렇게 돌려드려요.\n${TT.REFUND_RULES.map(r => '· ' + r).join('\n')}\n취소는 카카오톡 채널로 요청해 주세요. 환불은 3영업일 안에 해드려요.`],
+      ['입금 전에 취소할 수 있나요?', '네, 입금 전에는 비용 없이 취소돼요. 모임장이 연락할 때 참여하기 어렵다고 말씀해 주시거나, 인스타그램 DM으로 알려주세요.'],
+      ['입금 후 취소하면 얼마나 돌려받나요?', `모임일 자정을 기준으로 이렇게 돌려드려요.\n${TT.REFUND_RULES.map(r => '· ' + r).join('\n')}\n취소는 인스타그램 DM으로 요청해 주세요. 환불은 3영업일 안에 해드려요.`],
       ['모임이 취소되면요?', '진행자 사정 등으로 일정이 취소되면 입금액 전액을 돌려드려요. 취소 소식은 모임장이 먼저 연락드려요.'],
     ]],
     ['모임 당일', [
       ['정확한 장소는 언제 알려주나요?', '자리가 확정되면 확정 안내와 함께 정확한 위치를 보내드려요. 그전에는 모임 소개 화면의 "오시는 길"에서 동네를 확인할 수 있어요.'],
       ['준비물이 있나요?', '모임마다 달라요. 모임 소개 화면의 "준비물"과 "포함 사항"을 확인해 주세요.'],
-      ['늦거나 못 가게 되면요?', '늦을 것 같다면 카카오톡 채널로 미리 알려주세요.\n못 가게 됐다면 되도록 빨리 취소해 주세요. 취소 시점에 따라 돌려받는 금액이 달라지고, 연락 없이 오지 않으면 환불되지 않아요.'],
+      ['늦거나 못 가게 되면요?', '늦을 것 같다면 인스타그램 DM으로 미리 알려주세요.\n못 가게 됐다면 되도록 빨리 취소해 주세요. 취소 시점에 따라 돌려받는 금액이 달라지고, 연락 없이 오지 않으면 환불되지 않아요.'],
     ]],
   ];
   actions.faqTab = el => { S.faqTab = Number(el.dataset.i); render(); UI.staggerIn('.faq details'); };
@@ -320,7 +320,7 @@
   }
   function scheduleBlock(g) {
     const all = (g.schedules || []).slice().sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time));
-    if (!all.length) return `<div class="empty compact">${UI.icon('calendar')}<h3>지금은 모집 중인 일정이 없어요</h3><a class="btn btn-line" href="${esc(SITE.kakaoChannelUrl)}" target="_blank" rel="noopener">다음 일정 소식 받기</a></div>`;
+    if (!all.length) return `<div class="empty compact">${UI.icon('calendar')}<h3>지금은 모집 중인 일정이 없어요</h3><a class="btn btn-line" href="${esc(SITE.contactUrl)}" target="_blank" rel="noopener">다음 일정 소식 받기</a></div>`;
     const dates = [...new Set(all.map(s => s.date))];
     const dateOpen = d => all.some(s => s.date === d && Number(s.remaining) > 0);
     const chips = dates.map(d => {
@@ -502,7 +502,7 @@
         <ol class="progress-v">${steps.map(([t, s], i) => `<li class="${i === 0 ? 'is-now' : ''}"><b>${t}</b><span>${s}</span></li>`).join('')}</ol>
         <dl class="receipt"><div><dt>접수번호</dt><dd class="num">#${esc(d.id)}</dd></div><div><dt>모임</dt><dd>${esc(d.group)}</dd></div><div><dt>일시</dt><dd>${esc(d.when)}</dd></div><div><dt>장소</dt><dd>${esc(d.place)}</dd></div></dl>
         <a class="btn btn-secondary btn-block" href="#/">다른 모임 둘러보기</a>
-        <a class="text-link center" href="${esc(SITE.kakaoChannelUrl)}" target="_blank" rel="noopener">${UI.icon('chat', 'icon icon-sm')} 카카오톡 채널로 문의하기</a>
+        <a class="text-link center" href="${esc(SITE.contactUrl)}" target="_blank" rel="noopener">${UI.icon('chat', 'icon icon-sm')} 인스타그램 DM으로 문의하기</a>
       </section>`;
   };
 

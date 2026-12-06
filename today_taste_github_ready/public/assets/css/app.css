@@ -463,5 +463,5 @@ textarea.input { resize: vertical; line-height: 1.6; }
 
 /* 할인 표시: 정가는 줄 긋고 현재 금액을 강조 */
 .price { display: inline-flex; align-items: baseline; gap: var(--sp-4); flex-wrap: wrap; }
-.price-old { color: var(--text-3, #8a8a8a); font-weight: 400; font-size: .85em; text-decoration: line-through; }
+.price-old { color: var(--ink-3); font-weight: 400; font-size: .85em; text-decoration: line-through; }
 .price-now { color: var(--accent, inherit); }
