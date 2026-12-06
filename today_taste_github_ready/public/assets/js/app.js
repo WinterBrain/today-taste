@@ -202,7 +202,7 @@
   // 자주 묻는 질문: 주제별로 나눠 칩으로 고른다. 규칙이 바뀌면(나이·기한·환불) 여기도 고친다
   const FAQ = [
     ['신청', [
-      ['혼자 신청해도 되나요?', '네, 대부분 혼자 오세요. 진행자 1명과 참여자 2명으로 진행되어 어색하지 않고 편안하게 참여할 수 있어요.\n친구와 함께 오고 싶다면 같은 일정에 각자 신청해 주세요. 자리는 한 사람씩 따로 안내해요.'],
+      ['혼자 신청해도 되나요?', '네, 대부분 혼자 오세요. 진행자 1명과 참여자 2~3명으로 진행되어 어색하지 않고 편안하게 참여할 수 있어요.\n친구와 함께 오고 싶다면 같은 일정에 각자 신청해 주세요. 자리는 한 사람씩 따로 안내해요.'],
       ['누가 신청할 수 있나요?', '만 19~35세면 누구나 신청할 수 있어요. 나이가 이 범위를 벗어나면 신청서가 접수되지 않아요.'],
       ['신청 이유는 뭘 쓰면 되나요?', '거창하지 않아도 괜찮아요. 이 모임이 궁금해진 계기나 해보고 싶은 것을 10자 이상 적어주세요.\n예) "향수를 살 때마다 뭘 골라야 할지 몰라서, 제 취향을 알고 싶어요."'],
       ['신청하면 어떻게 연락이 오나요?', '지금은 알림 시스템을 준비하고 있어서, 신청 후 24시간 안에 모임장이 적어주신 휴대폰 번호로 직접 연락드려요. 이번에 함께하기 어려울 때도 같은 방법으로 알려드려요.'],
@@ -354,9 +354,9 @@
     </section>`;
     h += `<section class="pad"><ul class="facts">
       <li>${UI.icon('clock')}<div><b>${esc(g.duration)}</b>${bands.length ? `<span>${bands.join('·')} 진행</span>` : ''}</div></li>
-      <li>${UI.icon('users')}<div><b>최대 3명 (진행자 1명 + 참여자 ${cap}명)</b>${firstOpen ? `<span>다음 일정 ${UI.seats(TT.seatInfo(firstOpen.capacity, firstOpen.remaining))}</span>` : ''}</div></li>
+      <li>${UI.icon('users')}<div><b>최대 ${cap + 1}명 (진행자 1명 + 참여자 ${cap}명)</b>${firstOpen ? `<span>다음 일정 ${UI.seats(TT.seatInfo(firstOpen.capacity, firstOpen.remaining))}</span>` : ''}</div></li>
       <li>${UI.icon('wallet')}<div><b class="num">${won(g.fee)}</b>${g.fee_note ? `<span>${esc(g.fee_note)}</span>` : ''}</div></li>
-      <li>${UI.icon('pin')}<div><b>대구 중구 ${esc(g.place)}</b><span>정확한 위치는 참여 확정 후 안내해요</span></div></li>
+      <li>${UI.icon('pin')}<div><b>대구 ${esc(g.place)}</b><span>정확한 위치는 참여 확정 후 안내해요</span></div></li>
     </ul></section>`;
     h += `<div class="rule"></div><section class="section" id="schedule">${sectionHead('일정 선택', '원하는 날짜를 골라주세요')}${scheduleBlock(g)}</section>`;
     if (SHOW_REVIEWS && g.reviews && g.reviews.length) {
@@ -375,7 +375,7 @@
     h += readSection('진행 순서', order.length ? `<ol class="timeline">${order.map(TT.parseStep).map((s, i) => `<li><span class="t num">${esc(s.time || String(i + 1))}</span><span>${esc(s.text)}</span></li>`).join('')}</ol>` : '');
     h += readSection('준비물', bulletList(prep));
     if (g.host_name) h += readSection('진행자 소개', `<div class="host">${g.host_photo_url ? `<img src="${esc(g.host_photo_url)}" alt="" class="host-photo" data-initial="${esc(hostInitial)}">` : `<span class="host-photo initial">${esc(hostInitial)}</span>`}<div><b>${esc(g.host_name)}</b><span>${esc(g.host_role)}</span></div></div>${g.host_bio ? `<p>${esc(g.host_bio)}</p>` : ''}`);
-    h += readSection('오시는 길', `<p class="place"><b>대구 중구 ${esc(g.place)}</b>${g.place_note ? `<br>${esc(g.place_note)}` : ''}</p><p class="muted">정확한 위치는 참여 확정 후 안내해요.</p><a class="btn btn-line" href="https://map.kakao.com/?q=${encodeURIComponent('대구 ' + g.place)}" target="_blank" rel="noopener">${UI.icon('external', 'icon icon-sm')}카카오맵에서 보기</a>`);
+    h += readSection('오시는 길', `<p class="place"><b>대구 ${esc(g.place)}</b>${g.place_note ? `<br>${esc(g.place_note)}` : ''}</p><p class="muted">정확한 위치는 참여 확정 후 안내해요.</p><a class="btn btn-line" href="https://map.kakao.com/?q=${encodeURIComponent('대구 ' + g.place)}" target="_blank" rel="noopener">${UI.icon('external', 'icon icon-sm')}카카오맵에서 보기</a>`);
     h += readSection('환불 규정', `${bulletList(refund)}<p class="muted refund-note">입금 전 취소는 비용이 없어요. 날짜 기준은 모임일 자정이에요. ${ownRefund.length ? '이 규정이 <a class="text-link" href="#/policy/terms">이용약관</a>의 공통 기준보다 불리하면 공통 기준을 따라요.' : ''}</p>`);
     h += readSection('자주 묻는 질문', `${faq.length ? faqList(faq) : ''}<a class="more-link" href="#/guide">신청·입금·환불 질문 더 보기${UI.icon('forward', 'icon icon-sm')}</a>`);
     const others = S.groups.filter(x => x.id !== g.id && TT.openSchedules(x).length).sort((a, b) => (b.field === g.field) - (a.field === g.field));
@@ -529,7 +529,7 @@
       <section class="pad read guide">
         <img class="guide-photo" src="/assets/img/brand/guide.jpg" alt="" onerror="this.remove()">
         <h1 class="heading">모인데이는 이렇게 운영돼요</h1>
-        <p>대구 중구의 작은 공방과 카페에서 열리는 원데이 모임이에요. 진행자 한 명과 참여자 두 명, 총 세 명이 한 테이블에 모여요. 소규모로 진행되어 실습에 온전히 집중할 수 있어요.</p>
+        <p>대구 곳곳의 작은 공방과 카페에서 열리는 원데이 모임이에요. 진행자 한 명과 참여자 두세 명이 한 테이블에 모여요. 소규모로 진행되어 실습에 온전히 집중할 수 있어요.</p>
         <h2>신청부터 모임 당일까지</h2>${stepsList()}
         <h2>입금과 확정</h2><p>신청 후 24시간 안에 모임장이 휴대폰 번호로 직접 연락드리고, 그때 입금 계좌와 금액을 안내해요. 신청자 이름으로 입금해 주세요. 입금이 확인되면 자리가 확정돼요. 기한 안에 입금하지 않으면 자리가 다음 신청자에게 넘어갈 수 있어요.</p>
         <h2>취소와 환불</h2><p>입금 전에는 언제든 비용 없이 취소할 수 있어요. 정원이 먼저 찼거나 일정이 취소되면 입금액 전액을 돌려드려요. 입금 후 사정이 생겨 취소할 때는 아래 기준을 따르고, 환불은 3영업일 안에 해드려요. 날짜 기준은 모임일 자정이에요.</p>${bulletList(TT.REFUND_RULES)}<p class="muted">자세한 내용은 <a class="text-link" href="#/policy/terms">이용약관</a> 제9·10조에 있어요.</p>
