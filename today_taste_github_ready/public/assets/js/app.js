@@ -149,7 +149,7 @@
         <div class="gcard-meta">${esc(g.field)} · ${esc(g.place)}</div>
         <h3 class="gcard-title">${esc(g.name)}</h3>
         <div class="gcard-when num">${when}</div>
-        <div class="gcard-foot"><b class="num">${won(g.fee)}</b>${seat}</div>
+        <div class="gcard-foot"><span class="price">${priceHtml(g.fee, g.orig_fee)}</span>${seat}</div>
       </div>
     </a>`;
   }
@@ -161,13 +161,16 @@
       <div class="rcard-meta">${esc(r.name_masked)}${showGroup ? ` · ${esc(r.group_name)}` : ''}${month ? ` · ${month}` : ''}</div>
     </article>`;
   }
+  // 정가(orig_fee)가 현재 금액보다 크면 줄 긋고, 0원이면 '무료'로 표시
+  function priceHtml(fee, orig) {
+    const f = Number(fee) || 0, o = Number(orig) || 0;
+    const now = f === 0 && o > 0 ? '무료' : won(f);
+    return o > f ? `<s class="price-old num">${won(o)}</s> <b class="num price-now">${now}</b>` : `<b class="num">${now}</b>`;
+  }
   function footer() {
-    const b = SITE.business;
     return `<footer class="footer">
       <div class="footer-top"><div class="footer-logo" role="img" aria-label="모인데이">${TT.LOGO_MONO_HTML}</div>${themeButton()}</div>
       <div class="links"><a href="#/guide">이용 안내</a><a href="#/policy/terms">이용약관</a><a href="#/policy/privacy"><b>개인정보처리방침</b></a><a href="/admin.html">운영자 로그인</a></div>
-      <div class="cs"><b>고객센터</b> <a href="${esc(SITE.kakaoChannelUrl)}" target="_blank" rel="noopener">카카오톡 채널</a> · ${esc(SITE.csHours)}</div>
-      <div>${esc(b.company)} · 대표 ${esc(b.ceo)} · 사업자등록번호 ${esc(b.bizNo)}<br>통신판매업 ${esc(b.ecommerceNo)} · ${esc(b.address)} · ${esc(b.email)}</div>
     </footer>`;
   }
   // 화면 테마 스위치: 해(라이트) | 달(다크) 아이콘만. 손잡이(.theme-tabs::before)가 지금 테마 쪽에 있다
@@ -327,7 +330,7 @@
   const readSection = (title, body) => body ? `<div class="rule"></div><section class="section read"><h2>${esc(title)}</h2>${body}</section>` : '';
 
   function renderDetail(g) {
-    const photos = [g.cover_url, ...TT.listOf(g.gallery_json)].filter(Boolean);
+    const photos = [...new Set([g.cover_url, ...TT.listOf(g.gallery_json)].filter(Boolean))];
     const forWhom = TT.listOf(g.for_whom_json), includes = TT.listOf(g.includes_json), order = TT.listOf(g.order_json), prep = TT.listOf(g.prep_json), faq = TT.pairsOf(g.faq_json);
     // 모임별 규정이 없으면 공통 환불 기준을 보여준다
     const ownRefund = String(g.refund_policy || '').split('\n').map(x => x.trim()).filter(Boolean);
@@ -355,7 +358,7 @@
     h += `<section class="pad"><ul class="facts">
       <li>${UI.icon('clock')}<div><b>${esc(g.duration)}</b>${bands.length ? `<span>${bands.join('·')} 진행</span>` : ''}</div></li>
       <li>${UI.icon('users')}<div><b>최대 ${cap + 1}명 (진행자 1명 + 참여자 ${cap}명)</b>${firstOpen ? `<span>다음 일정 ${UI.seats(TT.seatInfo(firstOpen.capacity, firstOpen.remaining))}</span>` : ''}</div></li>
-      <li>${UI.icon('wallet')}<div><b class="num">${won(g.fee)}</b>${g.fee_note ? `<span>${esc(g.fee_note)}</span>` : ''}</div></li>
+      <li>${UI.icon('wallet')}<div><span class="price">${priceHtml(g.fee, g.orig_fee)}</span>${g.fee_note ? `<span>${esc(g.fee_note)}</span>` : ''}</div></li>
       <li>${UI.icon('pin')}<div><b>대구 ${esc(g.place)}</b><span>정확한 위치는 참여 확정 후 안내해요</span></div></li>
     </ul></section>`;
     h += `<div class="rule"></div><section class="section" id="schedule">${sectionHead('일정 선택', '원하는 날짜를 골라주세요')}${scheduleBlock(g)}</section>`;
@@ -381,7 +384,7 @@
     const others = S.groups.filter(x => x.id !== g.id && TT.openSchedules(x).length).sort((a, b) => (b.field === g.field) - (a.field === g.field));
     if (others.length) h += `<div class="rule"></div><section class="section">${sectionHead('다른 모임도 둘러보세요')}<div class="hscroll">${others.map(x => groupCard(x, { wide: true })).join('')}</div></section>`;
     const open = TT.openSchedules(g).length > 0;
-    h += `<div class="bottom-bar"><div class="sum"><b class="num">${won(sel ? sel.fee : g.fee)}</b><span>${sel ? `${TT.fmtDateShort(sel.date)} ${TT.timeLabel(sel.start_time)}` : open ? '일정을 골라주세요' : '모집 중인 일정이 없어요'}</span></div><button class="btn btn-primary" data-action="apply" ${open ? '' : 'disabled'}>신청하기</button></div>`;
+    h += `<div class="bottom-bar"><div class="sum"><span class="price">${priceHtml(sel ? sel.fee : g.fee, g.orig_fee)}</span><span>${sel ? `${TT.fmtDateShort(sel.date)} ${TT.timeLabel(sel.start_time)}` : open ? '일정을 골라주세요' : '모집 중인 일정이 없어요'}</span></div><button class="btn btn-primary" data-action="apply" ${open ? '' : 'disabled'}>신청하기</button></div>`;
     return h;
   }
 

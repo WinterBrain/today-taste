@@ -460,3 +460,8 @@ textarea.input { resize: vertical; line-height: 1.6; }
 .done-mark, .done-mark.enter { animation: pop-in var(--dur-slow) var(--ease-pop) calc(var(--i, 0) * var(--stagger)) backwards; }
 .done-mark .icon path { stroke-dasharray: 24; animation: draw var(--dur-slow) var(--ease-out) calc(var(--stagger) * 4) backwards; }
 .progress-v li.is-now::before { animation: ripple var(--dur-loop) var(--ease-out) infinite; }
+
+/* 할인 표시: 정가는 줄 긋고 현재 금액을 강조 */
+.price { display: inline-flex; align-items: baseline; gap: var(--sp-4); flex-wrap: wrap; }
+.price-old { color: var(--text-3, #8a8a8a); font-weight: 400; font-size: .85em; text-decoration: line-through; }
+.price-now { color: var(--accent, inherit); }
