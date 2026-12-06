@@ -239,9 +239,6 @@
   const SHOW_REVIEWS = false; // 후기 노출 보류. true 로 바꾸면 홈·모임 상세·신뢰 줄에 다시 나온다
   const nextKey = g => { const n = TT.nextSchedule(g); return n ? n.date + n.start_time : '9999'; };
 
-  // 배너 제목 끝의 작은 별표(로고 "취"의 ㅊ 모티프)
-  const BANNER_STAR = '<svg class="banner-star" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round"><path d="M50 58l29.5-9.6M50 58l18.2 25.1M50 58l-18.2 25.1M50 58l-29.5-9.6"/></g><circle cx="50" cy="26" r="11" fill="currentColor"/></svg>';
-
   routes[''] = function renderHome() {
     const t = today();
     const openGroups = S.groups.filter(g => TT.openSchedules(g).length);
@@ -251,7 +248,7 @@
     let h = topbar({ right: '<a class="text-link" href="#/guide">이용 안내</a>' });
     h += `<div class="pad"><a class="banner" href="#/guide">
         <img src="/assets/img/brand/home-banner.jpg" alt="" onerror="this.closest('.banner').classList.add('no-photo');this.remove()">
-        <div class="banner-copy"><div class="banner-head"><ul class="banner-tags"><li>원데이</li><li>취미공유</li><li>최대 3명</li></ul><strong>하루 딱 두 시간,<br>오늘 <mark>새로운 취향</mark>을<br>발견해보세요${BANNER_STAR}</strong></div><span>참여 방법 알아보기 ${UI.icon('forward', 'icon icon-sm')}</span></div>
+        <div class="banner-copy"><div class="banner-head"><ul class="banner-tags"><li>대구</li><li>원데이클래스</li><li>누구나 환영</li></ul><strong>취미 하나로 모여<br><mark>같이 웃는</mark><br>하루 두 시간</strong></div><span>참여 방법 알아보기 ${UI.icon('forward', 'icon icon-sm')}</span></div>
       </a></div>`;
     // "모든 모임"·필터 칩·"언제 시간 되세요?" 섹션은 뺐다(요청). 후기 섹션은 보류(SHOW_REVIEWS)
     if (thisWeek.length) h += `<section class="section">${sectionHead('이번 주 열리는 모임', '7일 안에 열리는 일정이에요')}<div class="hscroll">${thisWeek.map(g => groupCard(g, { wide: true })).join('')}</div></section>`;

@@ -127,7 +127,7 @@ body { background: var(--bg-sunken); }
 .banner-copy strong { font-size: var(--fs-banner); line-height: 1.38; font-weight: 800; letter-spacing: -0.03em; }
 /* 형광펜은 단색이다. 배경을 이미지로 두는 것은 화면에 들어올 때 왼쪽부터 칠해지는 효과(background-size)를 위해서다 */
 .banner-copy mark { color: inherit; background: linear-gradient(var(--photo-mark), var(--photo-mark)) no-repeat 0 0 / 100% 100%; padding: 0 var(--sp-2); border-radius: var(--r-bar); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.banner-star { display: inline-block; width: 0.8em; height: 0.8em; margin-left: var(--sp-4); vertical-align: -0.02em; color: var(--accent); transform: rotate(12deg); }
+.banner-star { display: inline-block; width: 0.8em; height: 0.8em; margin-left: var(--sp-4); vertical-align: -0.02em; color: var(--accent); }
 .banner-copy span { font-size: var(--fs-13); font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: var(--sp-2); opacity: .72; }
 .banner.no-photo { aspect-ratio: auto; background: var(--bg-sunken); }
 .banner.no-photo .banner-copy { position: static; color: var(--ink); padding: var(--sp-24) var(--sp-20); gap: var(--sp-12); }
