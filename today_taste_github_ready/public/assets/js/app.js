@@ -167,10 +167,20 @@
     const now = f === 0 && o > 0 ? '무료' : won(f);
     return o > f ? `<s class="price-old num">${won(o)}</s> <b class="num price-now">${now}</b>` : `<b class="num">${now}</b>`;
   }
+  // 푸터 로고를 3초 안에 5번 누르면 운영자 로그인 화면으로 이동 (일반 방문자에게는 링크를 숨김)
+  (() => {
+    let n = 0, t = 0;
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.footer-logo')) return;
+      const now = Date.now();
+      n = now - t > 3000 ? 1 : n + 1; t = now;
+      if (n >= 5) { n = 0; location.href = '/admin.html'; }
+    });
+  })();
   function footer() {
     return `<footer class="footer">
       <div class="footer-top"><div class="footer-logo" role="img" aria-label="모인데이">${TT.LOGO_MONO_HTML}</div>${themeButton()}</div>
-      <div class="links"><a href="#/guide">이용 안내</a><a href="#/policy/terms">이용약관</a><a href="#/policy/privacy"><b>개인정보처리방침</b></a><a href="/admin.html">운영자 로그인</a></div>
+      <div class="links"><a href="#/guide">이용 안내</a><a href="#/policy/terms">이용약관</a><a href="#/policy/privacy"><b>개인정보처리방침</b></a></div>
     </footer>`;
   }
   // 화면 테마 스위치: 해(라이트) | 달(다크) 아이콘만. 손잡이(.theme-tabs::before)가 지금 테마 쪽에 있다
