@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>디자인 토큰 — 오늘의 취향</title>
+<title>디자인 토큰 — 모인데이</title>
 <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/css/tokens.css">
 <link rel="stylesheet" href="/assets/css/app.css">
@@ -123,10 +123,10 @@
       if (kind === 'color') {
         body = `<div class="sg-grid">${g.items.map(t => `<div class="sg-tok"><div class="sw checker"><i style="background:var(${t.name})"></i></div><div class="meta"><code>${t.name}</code><span class="val">${esc(val(t.name))}</span>${t.note ? `<span class="desc">${esc(t.note)}</span>` : ''}</div></div>`).join('')}</div>`;
       } else {
-        const demo = t => kind === 'size' ? `<span class="demo" style="font-size:var(${t.name})">오늘의 취향 39,000원</span>`
+        const demo = t => kind === 'size' ? `<span class="demo" style="font-size:var(${t.name})">모인데이 39,000원</span>`
           : kind === 'radius' ? `<div class="sg-box" style="border-radius:var(${t.name})"></div>`
           : kind === 'space' ? `<div style="width:var(${t.name});height:16px;background:var(--accent)"></div>`
-          : kind === 'font' ? `<span class="demo" style="font-family:var(${t.name});font-size:var(--fs-17)">오늘의 취향 Taste 2026</span>`
+          : kind === 'font' ? `<span class="demo" style="font-family:var(${t.name});font-size:var(--fs-17)">모인데이 Taste 2026</span>`
           : '<span></span>';
         body = `<div class="sg-rows">${g.items.map(t => `<div class="sg-row"><div><code>${t.name}</code><div class="val">${esc(val(t.name))}</div></div>${demo(t)}<span class="desc">${esc(t.note)}</span></div>`).join('')}</div>`;
       }

@@ -13,8 +13,8 @@ body { background: var(--bg-sunken); }
 .topbar .icon-btn:first-child { margin-left: calc(var(--sp-10) * -1); }
 .topbar-title { margin: 0; font-size: var(--fs-17); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wordmark { display: inline-flex; align-items: center; }
-.topbar.is-brand { height: 72px; box-shadow: 0 1px 0 var(--line); margin-bottom: var(--sp-16); }  /* 로고 헤더: 태그라인 + 로고. 아래 선과 여백으로 본문(배너)과 나눈다 */
-.wordmark .logo-lockup { height: 37px; }  /* 로고 약 24px, 태그라인 약 11.5px */
+.topbar.is-brand { height: 84px; box-shadow: 0 1px 0 var(--line); margin-bottom: var(--sp-16); }  /* 로고 헤더: 태그라인 + 로고. 아래 선과 여백으로 본문(배너)과 나눈다 */
+.wordmark .logo-lockup { height: 60px; }  /* 모인데이 로고(엠블럼+글자) */
 .icon-btn { width: 40px; height: 40px; display: inline-grid; place-items: center; border-radius: var(--r-round); }
 .text-link { font-size: var(--fs-14); color: var(--ink-2); }
 
@@ -108,7 +108,7 @@ body { background: var(--bg-sunken); }
 .theme-tabs button[aria-checked="true"] { color: var(--ink); }
 .theme-tabs button:active { scale: var(--press); }
 @media (hover: hover) { .theme-tabs button[aria-checked="false"]:hover { color: var(--ink); } }
-.footer-logo .logo-lockup { height: 34px; }
+.footer-logo .logo-lockup { height: 56px; }
 .footer .links { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-14); margin-bottom: var(--sp-14); color: var(--ink-2); font-weight: 500; }
 .footer .cs { margin-bottom: var(--sp-14); }
 .footer .cs b { color: var(--ink); }

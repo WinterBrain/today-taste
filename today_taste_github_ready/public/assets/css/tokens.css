@@ -1,5 +1,5 @@
 /* ==========================================================================
-   오늘의 취향 디자인 토큰 — 신청자 앱·링크 페이지·운영콘솔 공용
+   모인데이 디자인 토큰 — 신청자 앱·링크 페이지·운영콘솔 공용
    - 색·글꼴·크기·반경·층위는 모두 여기서만 정한다. app.css / admin.css 에는 값을 직접 쓰지 않고 var(--토큰)을 쓴다.
    - 눈으로 확인: /styleguide.html (이 파일을 그대로 읽어 견본을 그린다. 새 토큰은 이름·값·설명 주석을 한 줄에 적는다)
    - 예외: HTML <meta name="theme-color"> 는 변수를 못 써서 --bg 값(라이트 #FFFFFF, 다크 #141211)을 직접 적는다. --bg 를 바꾸면 index.html 등과 js/theme.js 의 BG 도 고친다.
@@ -154,7 +154,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
 a { color: inherit; text-decoration: none; }
 .num { font-variant-numeric: tabular-nums; }
-/* 로고 묶음(core.js 의 TT.LOGO_HTML): 태그라인 + 글자 로고가 한 SVG. 높이는 쓰는 곳에서 .logo-lockup 으로 정한다 */
+/* 로고 묶음(core.js 의 TT.LOGO_HTML): 모인데이 로고 SVG. 높이는 쓰는 곳에서 .logo-lockup 으로 정한다 */
 .logo-lockup { display: block; width: auto; }
 .heading { font-weight: 800; letter-spacing: -0.02em; }  /* 페이지 제목·모임 이름·큰 숫자 */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

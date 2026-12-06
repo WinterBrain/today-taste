@@ -242,4 +242,4 @@ cron.schedule('* * * * *',()=>{
 cron.schedule('0 4 * * *',()=>{const r=runRetention(db);if(r.purged||r.links)audit(null,'retention','application','',r);});
 
 app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:'서버 오류가 발생했습니다.'});});
-app.listen(PORT,()=>{console.log(`오늘의 취향 서버 실행: http://localhost:${PORT}`);console.log(`DB: ${DB_PATH}`);if(JWT_SECRET==='dev-only-change-me-please')console.warn('경고: 운영 전 JWT_SECRET을 반드시 변경하세요.');});
+app.listen(PORT,()=>{console.log(`모인데이 서버 실행: http://localhost:${PORT}`);console.log(`DB: ${DB_PATH}`);if(JWT_SECRET==='dev-only-change-me-please')console.warn('경고: 운영 전 JWT_SECRET을 반드시 변경하세요.');});

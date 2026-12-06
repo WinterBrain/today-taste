@@ -38,7 +38,7 @@
     const route = location.hash.split('?')[0];
     const changed = route !== lastRoute;
     if (changed) { window.scrollTo(0, 0); lastRoute = route; animateRoute(); }
-    document.title = document.querySelector('[data-title]')?.dataset.title || '오늘의 취향 — 대구에서 즐기는 소규모 원데이 모임';
+    document.title = document.querySelector('[data-title]')?.dataset.title || '모인데이 — 대구에서 즐기는 소규모 원데이 모임';
     // 화면 전체 대신 바뀐 페이지 제목만 스크린리더에 알린다
     const status = document.getElementById('route-status');
     if (changed && status) status.textContent = document.title;
@@ -125,7 +125,7 @@
   function topbar({ back = false, title = '', right = '' } = {}) {
     const left = back
       ? `<button class="icon-btn" data-action="back" aria-label="뒤로">${UI.icon('back')}</button>${title ? `<h1 class="topbar-title">${esc(title)}</h1>` : ''}`
-      : `<a class="wordmark" href="#/" aria-label="오늘의 취향 홈">${TT.LOGO_HTML}</a>`;
+      : `<a class="wordmark" href="#/" aria-label="모인데이 홈">${TT.LOGO_HTML}</a>`;
     return `<header class="topbar${back ? '' : ' is-brand'}">${left}<span class="spacer"></span>${right}</header>`;
   }
   const sectionHead = (title, sub, more) => `<div class="section-head"><div><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${more ? `<a class="more" href="${more}">전체 보기${UI.icon('forward', 'icon icon-sm')}</a>` : ''}</div>`;
@@ -164,7 +164,7 @@
   function footer() {
     const b = SITE.business;
     return `<footer class="footer">
-      <div class="footer-top"><div class="footer-logo" role="img" aria-label="오늘의 취향">${TT.LOGO_MONO_HTML}</div>${themeButton()}</div>
+      <div class="footer-top"><div class="footer-logo" role="img" aria-label="모인데이">${TT.LOGO_MONO_HTML}</div>${themeButton()}</div>
       <div class="links"><a href="#/guide">이용 안내</a><a href="#/policy/terms">이용약관</a><a href="#/policy/privacy"><b>개인정보처리방침</b></a><a href="/admin.html">운영자 로그인</a></div>
       <div class="cs"><b>고객센터</b> <a href="${esc(SITE.kakaoChannelUrl)}" target="_blank" rel="noopener">카카오톡 채널</a> · ${esc(SITE.csHours)}</div>
       <div>${esc(b.company)} · 대표 ${esc(b.ceo)} · 사업자등록번호 ${esc(b.bizNo)}<br>통신판매업 ${esc(b.ecommerceNo)} · ${esc(b.address)} · ${esc(b.email)}</div>
@@ -342,7 +342,7 @@
     const firstOpen = TT.nextSchedule(g);
     const hostInitial = (String(g.host_name || '').split('·').pop().trim() || '?').slice(0, 1);
 
-    let h = `<div data-title="${esc(g.name)} — 오늘의 취향"></div>`;
+    let h = `<div data-title="${esc(g.name)} — 모인데이"></div>`;
     h += `<div class="gallery">
       <div class="gallery-track hscroll" data-gallery>${(photos.length ? photos : ['']).map((u, i) => `<div class="gallery-item">${UI.cover(u, g, '', { eager: i === 0 })}</div>`).join('')}</div>
       <button class="icon-btn over left" data-action="back" aria-label="뒤로">${UI.icon('back')}</button>
@@ -484,7 +484,7 @@
     const d = S.done;
     if (!d) { setTimeout(() => go('#/'), 0); return ''; }
     const steps = [['신청 접수', '지금'], ['모임장 연락', '24시간 안에 휴대폰으로 연락드려요'], ['입금', '연락에서 안내받은 계좌로 입금해 주세요'], ['자리 확정', '입금이 확인되면 확정돼요']];
-    return `<div data-title="신청 완료 — 오늘의 취향"></div>` + topbar({}) + `
+    return `<div data-title="신청 완료 — 모인데이"></div>` + topbar({}) + `
       <section class="pad done" data-stagger>
         <span class="done-mark">${UI.icon('check')}</span>
         <h1 class="heading">신청이 접수됐어요</h1>
@@ -510,7 +510,7 @@
   routes.find = function () {
     const matched = S.groups.filter(g => TT.openSchedules(g).some(s => S.find.cells.has(TT.cellKey(s))));
     const picked = S.find.randomId ? matched.filter(g => g.id === S.find.randomId) : matched;
-    let h = `<div data-title="시간대로 찾기 — 오늘의 취향"></div>` + topbar({ back: true, title: '시간대로 찾기' });
+    let h = `<div data-title="시간대로 찾기 — 모인데이"></div>` + topbar({ back: true, title: '시간대로 찾기' });
     h += `<section class="pad"><h2 class="page-q">언제 시간 되세요?</h2><p class="muted">여러 칸을 고를 수 있어요.</p>
       <table class="matrix"><thead><tr><th></th>${BANDS.map(b => `<th scope="col">${b}</th>`).join('')}</tr></thead><tbody>${DAYS.map(d => `<tr><th scope="row">${d}</th>${BANDS.map(b => {
         const k = d + '|' + b, on = S.find.cells.has(k);
@@ -528,10 +528,10 @@
   /* ---------- 이용 안내·약관 ---------- */
 
   routes.guide = function () {
-    return `<div data-title="이용 안내 — 오늘의 취향"></div>` + topbar({ back: true, title: '이용 안내' }) + `
+    return `<div data-title="이용 안내 — 모인데이"></div>` + topbar({ back: true, title: '이용 안내' }) + `
       <section class="pad read guide">
         <img class="guide-photo" src="/assets/img/brand/guide.jpg" alt="" onerror="this.remove()">
-        <h1 class="heading">오늘의 취향은 이렇게 운영돼요</h1>
+        <h1 class="heading">모인데이은 이렇게 운영돼요</h1>
         <p>대구 중구의 작은 공방과 카페에서 열리는 원데이 모임이에요. 진행자 한 명과 참여자 두 명, 총 세 명이 한 테이블에 모여요. 소규모로 진행되어 실습에 온전히 집중할 수 있어요.</p>
         <h2>신청부터 모임 당일까지</h2>${stepsList()}
         <h2>입금과 확정</h2><p>신청 후 24시간 안에 모임장이 휴대폰 번호로 직접 연락드리고, 그때 입금 계좌와 금액을 안내해요. 신청자 이름으로 입금해 주세요. 입금이 확인되면 자리가 확정돼요. 기한 안에 입금하지 않으면 자리가 다음 신청자에게 넘어갈 수 있어요.</p>
@@ -543,7 +543,7 @@
   routes.policy = function (parts) {
     const tab = parts[1] === 'terms' ? 'terms' : 'privacy';
     const title = tab === 'terms' ? '이용약관' : '개인정보처리방침';
-    return `<div data-title="${title} — 오늘의 취향"></div>` + topbar({ back: true, title }) + `<section class="pad">${POLICY[tab]()}</section>` + footer();
+    return `<div data-title="${title} — 모인데이"></div>` + topbar({ back: true, title }) + `<section class="pad">${POLICY[tab]()}</section>` + footer();
   };
 
   load();
