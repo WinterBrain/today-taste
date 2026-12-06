@@ -528,7 +528,7 @@
     return `<div data-title="이용 안내 — 모인데이"></div>` + topbar({ back: true, title: '이용 안내' }) + `
       <section class="pad read guide">
         <img class="guide-photo" src="/assets/img/brand/guide.jpg" alt="" onerror="this.remove()">
-        <h1 class="heading">모인데이은 이렇게 운영돼요</h1>
+        <h1 class="heading">모인데이는 이렇게 운영돼요</h1>
         <p>대구 중구의 작은 공방과 카페에서 열리는 원데이 모임이에요. 진행자 한 명과 참여자 두 명, 총 세 명이 한 테이블에 모여요. 소규모로 진행되어 실습에 온전히 집중할 수 있어요.</p>
         <h2>신청부터 모임 당일까지</h2>${stepsList()}
         <h2>입금과 확정</h2><p>신청 후 24시간 안에 모임장이 휴대폰 번호로 직접 연락드리고, 그때 입금 계좌와 금액을 안내해요. 신청자 이름으로 입금해 주세요. 입금이 확인되면 자리가 확정돼요. 기한 안에 입금하지 않으면 자리가 다음 신청자에게 넘어갈 수 있어요.</p>
