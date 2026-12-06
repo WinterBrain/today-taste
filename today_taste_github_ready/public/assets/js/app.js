@@ -4,7 +4,7 @@
   const { esc, won } = TT;
   const $app = document.getElementById('app');
 
-  const emptyForm = () => ({ name: '', age: '', job: '', mbti: '', phone: '', motivation: '', agreeRequired: false, agreeMarketing: false });
+  const emptyForm = () => ({ name: '', age: '', job: '', mbti: '', phone: '', motivation: '', free: [], agreeRequired: false, agreeMarketing: false });
   const S = {
     groups: [], reviews: [], loaded: false, error: '',
     filter: 'all', faqTab: 0,
@@ -191,33 +191,32 @@
   // [제목, 설명, 걸리는 시간]. 홈 "처음이라면"과 이용 안내에서 같이 쓴다
   const STEPS = [
     ['신청 보내기', '일정을 고르고 이름·나이·신청 이유를 적어요.', '3분'],
-    ['진행자 확인', '진행자가 신청 내용을 보고 자리를 안내해요.', '보통 24시간 안'],
-    ['참여 확인', '승인되면 카카오톡으로 링크가 와요. 링크에서 "참여할게요"를 눌러주세요.', '카카오톡'],
-    ['입금', '링크에 나온 계좌로 신청자 이름으로 입금해요. 입금이 확인되면 자리가 확정돼요.', '10시간 안'],
-    ['모임 당일', '확정 안내에 적힌 장소로 오시면 돼요. 끝나면 후기 링크를 보내드려요.', ''],
+    ['모임장 연락', '신청서를 확인한 모임장이 적어주신 휴대폰 번호로 직접 연락드려요. 이때 입금 계좌도 안내해요.', '24시간 안'],
+    ['입금', '안내받은 계좌로 신청자 이름으로 입금해요. 입금이 확인되면 자리가 확정돼요.', ''],
+    ['모임 당일', '확정 후 안내받은 장소로 오시면 돼요.', ''],
   ];
   const stepsList = () => `<ol class="flow">${STEPS.map(([t, d, w]) => `<li><b>${t}</b>${w ? `<span class="when">${w}</span>` : ''}<p>${d}</p></li>`).join('')}</ol>`;
-  const PROMISES = [['한 모임 인원', '최대 3명', '진행자 1명 + 참여자 2명'], ['모임 시간', '약 2시간', '하루로 끝나는 원데이 클래스'], ['입금 전 취소', '0원', '비용 없이 취소돼요']];
+  const PROMISES = [['한 모임 인원', '3~4명', '진행자 1명 + 참여자 2~3명'], ['모임 시간', '약 2시간', '하루로 끝나는 원데이 클래스'], ['입금 전 취소', '0원', '비용 없이 취소돼요']];
   const promiseRow = () => `<dl class="promise">${PROMISES.map(([k, v, d]) => `<div><dt>${k}</dt><dd class="heading num">${v}</dd><dd>${d}</dd></div>`).join('')}</dl>`;
 
   // 자주 묻는 질문: 주제별로 나눠 칩으로 고른다. 규칙이 바뀌면(나이·기한·환불) 여기도 고친다
   const FAQ = [
     ['신청', [
-      ['혼자 신청해도 되나요?', '네, 대부분 혼자 오세요. 진행자 1명과 참여자 2명으로 진행되어 어색하지 않고 편안하게 참여할 수 있어요.\n친구와 함께 오고 싶다면 같은 일정에 각자 신청해 주세요. 승인은 한 사람씩 따로 정해요.'],
+      ['혼자 신청해도 되나요?', '네, 대부분 혼자 오세요. 진행자 1명과 참여자 2명으로 진행되어 어색하지 않고 편안하게 참여할 수 있어요.\n친구와 함께 오고 싶다면 같은 일정에 각자 신청해 주세요. 자리는 한 사람씩 따로 안내해요.'],
       ['누가 신청할 수 있나요?', '만 19~35세면 누구나 신청할 수 있어요. 나이가 이 범위를 벗어나면 신청서가 접수되지 않아요.'],
       ['신청 이유는 뭘 쓰면 되나요?', '거창하지 않아도 괜찮아요. 이 모임이 궁금해진 계기나 해보고 싶은 것을 10자 이상 적어주세요.\n예) "향수를 살 때마다 뭘 골라야 할지 몰라서, 제 취향을 알고 싶어요."'],
-      ['승인 결과는 어떻게 알 수 있나요?', '진행자가 보통 24시간 안에 신청서를 확인해요. 승인되면 카카오톡으로 참여 확인 링크를 보내드리고, 이번에 함께하기 어려울 때도 카카오톡으로 알려드려요.'],
+      ['신청하면 어떻게 연락이 오나요?', '지금은 알림 시스템을 준비하고 있어서, 신청 후 24시간 안에 모임장이 적어주신 휴대폰 번호로 직접 연락드려요. 이번에 함께하기 어려울 때도 같은 방법으로 알려드려요.'],
     ]],
     ['입금·확정', [
-      ['신청하면 바로 확정인가요?', '아니에요. 세 단계를 거쳐 확정돼요.\n1. 진행자가 신청서를 확인해요.\n2. 카카오톡 링크에서 "참여할게요"를 눌러요.\n3. 10시간 안에 입금하면 자리가 확정돼요.'],
-      ['입금은 어디로 하나요?', '"참여할게요"를 누르면 같은 화면에 계좌번호와 금액이 나와요. 신청자 이름으로 입금해 주세요. 입금이 확인되면 확정 안내를 보내드려요.'],
-      ['10시간 안에 입금하지 못하면요?', '신청이 자동으로 취소되고 비용은 들지 않아요. 자리는 다음 신청자에게 넘어가요. 다시 참여하고 싶다면 새로 신청해 주세요.'],
-      ['입금했는데 정원이 먼저 찼다면요?', '입금을 확인할 때 자리가 이미 찼다면 입금액을 전액 돌려드려요. 환불 계좌는 카카오톡 채널로 여쭤볼게요.'],
+      ['신청하면 바로 확정인가요?', '아니에요. 세 단계를 거쳐 확정돼요.\n1. 신청 후 24시간 안에 모임장이 휴대폰 번호로 연락드려요.\n2. 이때 안내받은 계좌로 입금해요.\n3. 입금이 확인되면 자리가 확정돼요.'],
+      ['입금은 어디로 하나요?', '모임장이 연락할 때 계좌번호와 금액을 알려드려요. 신청자 이름으로 입금해 주세요. 입금이 확인되면 확정 안내를 드려요.'],
+      ['입금 기한을 넘기면요?', '입금 전까지는 자리가 확정되지 않고 비용도 들지 않아요. 모임장과 정한 기한 안에 입금하지 않으면 자리는 다음 신청자에게 넘어갈 수 있어요.'],
+      ['입금했는데 정원이 먼저 찼다면요?', '입금을 확인할 때 자리가 이미 찼다면 입금액을 전액 돌려드려요. 환불 계좌는 모임장이 따로 연락해 여쭤볼게요.'],
     ]],
     ['취소·환불', [
-      ['입금 전에 취소할 수 있나요?', '네, 입금 전에는 비용 없이 취소돼요. 참여 확인 링크에서 "이번엔 참여하지 않을게요"를 누르면 돼요. 승인 전이라면 카카오톡 채널로 알려주세요.'],
+      ['입금 전에 취소할 수 있나요?', '네, 입금 전에는 비용 없이 취소돼요. 모임장이 연락할 때 참여하기 어렵다고 말씀해 주시거나, 카카오톡 채널로 알려주세요.'],
       ['입금 후 취소하면 얼마나 돌려받나요?', `모임일 자정을 기준으로 이렇게 돌려드려요.\n${TT.REFUND_RULES.map(r => '· ' + r).join('\n')}\n취소는 카카오톡 채널로 요청해 주세요. 환불은 3영업일 안에 해드려요.`],
-      ['모임이 취소되면요?', '진행자 사정 등으로 일정이 취소되면 입금액 전액을 돌려드려요. 취소 소식은 카카오톡으로 먼저 알려드려요.'],
+      ['모임이 취소되면요?', '진행자 사정 등으로 일정이 취소되면 입금액 전액을 돌려드려요. 취소 소식은 모임장이 먼저 연락드려요.'],
     ]],
     ['모임 당일', [
       ['정확한 장소는 언제 알려주나요?', '자리가 확정되면 확정 안내와 함께 정확한 위치를 보내드려요. 그전에는 모임 소개 화면의 "오시는 길"에서 동네를 확인할 수 있어요.'],
@@ -237,6 +236,7 @@
   const FILTERS = [['all', '전체'], ['weekend', '이번 주말'], ['weeknight', '평일 저녁'], ['make', '만들기'], ['learn', '배우기'], ['closing', '마감 임박']];
   actions.filter = el => { S.filter = el.dataset.key; render(); UI.staggerIn('.grid2 > .gcard, .section > .empty'); };
 
+  const SHOW_REVIEWS = false; // 후기 노출 보류. true 로 바꾸면 홈·모임 상세·신뢰 줄에 다시 나온다
   const nextKey = g => { const n = TT.nextSchedule(g); return n ? n.date + n.start_time : '9999'; };
 
   // 배너 제목 끝의 작은 별표(로고 "취"의 ㅊ 모티프)
@@ -245,28 +245,17 @@
   routes[''] = function renderHome() {
     const t = today();
     const openGroups = S.groups.filter(g => TT.openSchedules(g).length);
-    const scheduleCount = S.groups.reduce((n, g) => n + TT.openSchedules(g).length, 0);
     const thisWeek = openGroups.filter(g => TT.openSchedules(g).some(s => TT.daysBetween(t, s.date) <= 7))
       .sort((a, b) => nextKey(a).localeCompare(nextKey(b)));
-    const list = S.groups.filter(g => TT.matchesFilter(g, S.filter, t))
-      .sort((a, b) => nextKey(a).localeCompare(nextKey(b)));
-    const filterLabel = FILTERS.find(f => f[0] === S.filter)[1];
 
     let h = topbar({ right: '<a class="text-link" href="#/guide">이용 안내</a>' });
     h += `<div class="pad"><a class="banner" href="#/guide">
         <img src="/assets/img/brand/home-banner.jpg" alt="" onerror="this.closest('.banner').classList.add('no-photo');this.remove()">
         <div class="banner-copy"><div class="banner-head"><ul class="banner-tags"><li>원데이</li><li>취미공유</li><li>최대 3명</li></ul><strong>하루 딱 두 시간,<br>오늘 <mark>새로운 취향</mark>을<br>발견해보세요${BANNER_STAR}</strong></div><span>참여 방법 알아보기 ${UI.icon('forward', 'icon icon-sm')}</span></div>
       </a></div>`;
-    h += `<div class="section filters"><div class="chips hscroll" role="tablist" aria-label="모임 필터">${FILTERS.map(([k, l]) => `<button class="chip${S.filter === k ? ' is-on' : ''}" role="tab" aria-selected="${S.filter === k}" data-action="filter" data-key="${k}">${l}</button>`).join('')}</div></div>`;
-    h += `<div class="section find-wrap"><a class="find-entry" href="#/find"><div><b>언제 시간 되세요?</b><span>요일과 시간대를 고르면 맞는 모임을 골라드려요</span></div><span class="find-go">시간대 고르기${UI.icon('forward', 'icon icon-sm')}</span></a></div>`;
-    // 모집 중인 모임이 모두 이번 주에 열리면 아래 "모든 모임"과 같은 목록이라 생략한다
-    if (thisWeek.length && thisWeek.length < openGroups.length && S.filter === 'all') h += `<section class="section">${sectionHead('이번 주 열리는 모임', '7일 안에 열리는 일정이에요')}<div class="hscroll">${thisWeek.map(g => groupCard(g, { wide: true })).join('')}</div></section>`;
-    h += `<section class="section">${sectionHead(S.filter === 'all' ? '모든 모임' : filterLabel, `${openGroups.length}개 모임 · ${scheduleCount}개 일정 모집 중`)}`;
-    h += list.length
-      ? `<div class="grid2">${list.map(g => groupCard(g)).join('')}</div>`
-      : `<div class="empty">${UI.icon('calendar')}<h3>조건에 맞는 일정이 없어요</h3><p>다른 조건을 골라보세요.</p><button class="btn btn-line" data-action="filter" data-key="all">전체 보기</button></div>`;
-    h += '</section>';
-    if (S.reviews.length) h += `<section class="section">${sectionHead('다녀온 분들의 후기', '참여 후 직접 남긴 평가예요')}<div class="hscroll">${S.reviews.map(r => reviewCard(r)).join('')}</div></section>`;
+    // "모든 모임"·필터 칩·"언제 시간 되세요?" 섹션은 뺐다(요청). 후기 섹션은 보류(SHOW_REVIEWS)
+    if (thisWeek.length) h += `<section class="section">${sectionHead('이번 주 열리는 모임', '7일 안에 열리는 일정이에요')}<div class="hscroll">${thisWeek.map(g => groupCard(g, { wide: true })).join('')}</div></section>`;
+    if (SHOW_REVIEWS && S.reviews.length) h += `<section class="section">${sectionHead('다녀온 분들의 후기', '참여 후 직접 남긴 평가예요')}<div class="hscroll">${S.reviews.map(r => reviewCard(r)).join('')}</div></section>`;
     h += `<section class="section">${sectionHead('처음이라면', '신청부터 모임 당일까지 이렇게 진행돼요')}${promiseRow()}${stepsList()}<a class="more-link" href="#/guide">입금·환불 기준까지 자세히 보기${UI.icon('forward', 'icon icon-sm')}</a></section>`;
     h += `<section class="section">${sectionHead('자주 묻는 질문')}${faqBlock()}</section>`;
     return h + footer();
@@ -314,7 +303,7 @@
 
   function trustLine(st) {
     const items = [];
-    if (st.review_count) items.push(`${UI.icon('star', 'icon star is-on')}<b class="num">${Number(st.rating_avg).toFixed(1)}</b> (후기 ${st.review_count})`);
+    if (SHOW_REVIEWS && st.review_count) items.push(`${UI.icon('star', 'icon star is-on')}<b class="num">${Number(st.rating_avg).toFixed(1)}</b> (후기 ${st.review_count})`);
     if (st.sessions_done >= NEW_UNTIL) items.push(`${st.sessions_done}회 진행`);
     if (st.participants) items.push(`누적 ${st.participants}명 참여`);
     return items.length ? items.map(x => `<span>${x}</span>`).join('') : '<span class="badge badge-soft">새로 열린 모임</span>';
@@ -373,7 +362,7 @@
       <li>${UI.icon('pin')}<div><b>대구 중구 ${esc(g.place)}</b><span>정확한 위치는 참여 확정 후 안내해요</span></div></li>
     </ul></section>`;
     h += `<div class="rule"></div><section class="section" id="schedule">${sectionHead('일정 선택', '원하는 날짜를 골라주세요')}${scheduleBlock(g)}</section>`;
-    if (g.reviews && g.reviews.length) {
+    if (SHOW_REVIEWS && g.reviews && g.reviews.length) {
       const avg = k => g.reviews.reduce((n, r) => n + Number(r[k]), 0) / g.reviews.length;
       h += `<div class="rule"></div><section class="section">${sectionHead('참여한 분들의 후기')}
         <div class="score"><div class="score-big">${UI.icon('star', 'icon star is-on')}<b class="num">${Number(g.stats.rating_avg).toFixed(1)}</b><span>후기 ${g.stats.review_count}개</span></div>
@@ -413,15 +402,22 @@
     const inv = k => e[k] ? `aria-invalid="true" aria-describedby="err-${k}"` : '';
     const mbti = f.mbti || '모름';
     return `<div data-title="신청하기 — ${esc(g.name)}"></div>` + topbar({ back: true, title: '신청하기' }) + `
-      <section class="pad apply-sum">${UI.cover(g.cover_url, g, 'apply-thumb')}<div><b>${esc(g.name)}</b><span>${TT.fmtDateShort(s.date)} ${TT.timeRange(s.start_time, s.end_time)} · ${esc(s.place)}</span><span>참가비 <b class="num">${won(s.fee)}</b> · 승인된 뒤에 입금해요</span></div><a class="text-link" href="#/g/${g.id}">변경</a></section>
+      <section class="pad apply-sum">${UI.cover(g.cover_url, g, 'apply-thumb')}<div><b>${esc(g.name)}</b><span>${TT.fmtDateShort(s.date)} ${TT.timeRange(s.start_time, s.end_time)} · ${esc(s.place)}</span><span>참가비 <b class="num">${won(s.fee)}</b> · 모임장 연락을 받은 뒤에 입금해요</span></div><a class="text-link" href="#/g/${g.id}">변경</a></section>
       <form class="pad form" data-apply-form novalidate>
         <div class="field"><label for="f-name">이름</label><input id="f-name" class="input" data-bind="name" value="${esc(f.name)}" maxlength="${TT.NAME_MAX}" autocomplete="name" ${inv('name')}>${err('name')}</div>
         <div class="field"><label for="f-age">나이 (만)</label><input id="f-age" class="input num" data-bind="age" value="${esc(f.age)}" inputmode="numeric" maxlength="2" ${inv('age')}>${e.age ? err('age') : '<p class="hint">만 19~35세만 신청할 수 있어요</p>'}</div>
         <div class="field"><span class="label" id="l-job">직업</span><div class="choice-row" role="radiogroup" aria-labelledby="l-job">${JOBS.map(j => `<button type="button" class="choice${f.job === j ? ' is-on' : ''}" role="radio" aria-checked="${f.job === j}" data-action="choose" data-key="job" data-val="${j}">${j}</button>`).join('')}</div>${err('job')}</div>
         <details class="field mbti"${mbti !== '모름' ? ' open' : ''}><summary><span class="label">MBTI <em>선택</em></span><span class="val">${esc(mbti)} ${UI.icon('plus', 'icon icon-sm')}</span></summary><div class="mbti-grid">${[...MBTI, '모름'].map(m => `<button type="button" class="choice${mbti === m ? ' is-on' : ''}" data-action="choose" data-key="mbti" data-val="${m}">${m}</button>`).join('')}</div></details>
-        <div class="field"><label for="f-phone">휴대폰 번호</label><input id="f-phone" class="input num" data-bind="phone" value="${esc(f.phone)}" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" ${inv('phone')}><p class="hint">승인·입금 안내를 카카오톡으로 보내드려요</p>${err('phone')}</div>
+        <div class="field"><label for="f-phone">휴대폰 번호</label><input id="f-phone" class="input num" data-bind="phone" value="${esc(f.phone)}" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" ${inv('phone')}><p class="hint">신청 후 24시간 안에 모임장이 이 번호로 연락드려요</p>${err('phone')}</div>
         <div class="field"><label for="f-mot">신청 이유</label><textarea id="f-mot" class="input" rows="4" data-bind="motivation" maxlength="300" placeholder="이 모임이 궁금해진 계기나 해보고 싶은 걸 편하게 적어주세요. 진행자가 모임을 준비할 때 참고해요." ${inv('motivation')}>${esc(f.motivation)}</textarea><div class="hint-row"><p class="hint">10자 이상 적어주세요</p><p class="hint num"><span data-counter>${f.motivation.trim().length}</span>/300</p></div>${err('motivation')}</div>
-        <div class="notice"><b>신청 후 이렇게 진행돼요</b><ol><li>진행자 확인 (보통 24시간 안)</li><li>카카오톡으로 참여 확인 링크 도착</li><li>참여 확정 후 10시간 안에 입금하면 자리 확정</li></ol></div>
+        <div class="field free"><span class="label" id="l-free">비는 시간대 <em>선택</em></span>
+          <p class="hint">정해진 일정이 맞지 않을 때, 다른 시간에 모임을 열 수 있는지 살펴보려고 여쭤봐요. 시간을 낼 수 있는 칸을 눌러주세요. 비워 두셔도 신청에는 문제없어요.</p>
+          <div class="slots" role="group" aria-labelledby="l-free">
+            <span></span>${TT.FREE_DAYS.map(d => `<b class="slot-day${d === '토' || d === '일' ? ' is-weekend' : ''}">${d}</b>`).join('')}
+            ${Array.from({ length: TT.FREE_LAST - TT.FREE_FIRST }, (_, i) => TT.FREE_FIRST + i).map(h => `<span class="slot-hour num">${h}시</span>${TT.FREE_DAYS.map(d => { const k = TT.freeKey(d, h), on = f.free.includes(k); return `<button type="button" class="slot${on ? ' is-on' : ''}" aria-pressed="${on}" aria-label="${d}요일 ${h}~${h + 1}시" data-action="freeCell" data-key="${k}"></button>`; }).join('')}`).join('')}
+          </div>
+          <div class="hint-row"><p class="hint">${f.free.length ? '고른 시간: ' + TT.formatFreeSlots(f.free).join(' · ') : '한 칸이 1시간이에요. 예) 화요일 18시 칸 = 화 18~19시'}</p>${f.free.length ? '<button type="button" class="text-link" data-action="freeClear">모두 지우기</button>' : ''}</div></div>
+        <div class="notice"><b>신청 후 이렇게 진행돼요</b><ol><li>24시간 안에 모임장이 휴대폰 번호로 연락해요</li><li>안내받은 계좌로 입금해요</li><li>입금이 확인되면 자리가 확정돼요</li></ol></div>
         <div class="agree-group">
           <label class="agree"><input type="checkbox" data-agree="agreeRequired" ${f.agreeRequired ? 'checked' : ''} ${inv('agreeRequired')}><span><em class="req">필수</em> 개인정보 수집·이용 동의</span><button type="button" class="text-link" data-action="policy" data-tab="privacy">보기</button></label>${err('agreeRequired')}
           <label class="agree"><input type="checkbox" data-agree="agreeMarketing" ${f.agreeMarketing ? 'checked' : ''}><span><em>선택</em> 새 모임 소식 받기 (광고성 정보 수신 동의)</span><button type="button" class="text-link" data-action="policy" data-tab="marketing">보기</button></label>
@@ -429,6 +425,12 @@
       </form>
       <div class="bottom-bar"><button class="btn btn-primary btn-block${S.submitting ? ' is-loading' : ''}" data-action="submit" ${S.submitting ? 'disabled' : ''}>${S.submitting ? '보내는 중…' : '신청 보내기'}</button></div>`;
   }
+  actions.freeCell = el => {
+    const k = el.dataset.key, i = S.form.free.indexOf(k);
+    i < 0 ? S.form.free.push(k) : S.form.free.splice(i, 1);
+    render();
+  };
+  actions.freeClear = () => { S.form.free = []; render(); };
   actions.choose = el => { S.form[el.dataset.key] = el.dataset.val; delete S.errors[el.dataset.key]; render(); };
   document.addEventListener('input', e => {
     const t = e.target; if (!t.matches('[data-bind]')) return;
@@ -455,7 +457,7 @@
       const j = await UI.api('/api/public/applications', { method: 'POST', body: JSON.stringify({
         schedule_id: s.id, name: S.form.name.trim(), age: Number(S.form.age), job: S.form.job,
         mbti: S.form.mbti === '모름' ? '' : S.form.mbti, phone: S.form.phone, motivation: S.form.motivation.trim(), marketing_ok: S.form.agreeMarketing,
-        preferred_times: S.find.cells.size ? [...S.find.cells] : [TT.cellKey(s)],
+        preferred_times: [...S.form.free], // 신청자가 비는 시간대(정해진 일정 밖에 다른 시간을 잡을 때 참고)
         selection_method: S.find.randomId === g.id ? '랜덤' : '직접', ad_source: S.ad.source,
       }) });
       S.done = { id: j.id, group: g.name, when: `${TT.fmtDateShort(s.date)} ${TT.timeRange(s.start_time, s.end_time)}`, place: s.place, name: S.form.name.trim() };
@@ -481,12 +483,12 @@
   routes.done = function () {
     const d = S.done;
     if (!d) { setTimeout(() => go('#/'), 0); return ''; }
-    const steps = [['신청 접수', '지금'], ['진행자 확인', '보통 24시간 안에 확인해요'], ['참여 확인', '카카오톡으로 링크를 보내드려요'], ['입금 후 확정', '참여 확정 후 10시간 안에 입금해 주세요']];
+    const steps = [['신청 접수', '지금'], ['모임장 연락', '24시간 안에 휴대폰으로 연락드려요'], ['입금', '연락에서 안내받은 계좌로 입금해 주세요'], ['자리 확정', '입금이 확인되면 확정돼요']];
     return `<div data-title="신청 완료 — 오늘의 취향"></div>` + topbar({}) + `
       <section class="pad done" data-stagger>
         <span class="done-mark">${UI.icon('check')}</span>
         <h1 class="heading">신청이 접수됐어요</h1>
-        <p class="muted">${esc(d.name)}님, 진행자가 확인하면 카카오톡으로 알려드릴게요.</p>
+        <p class="muted">${esc(d.name)}님, 24시간 안에 모임장이 적어주신 휴대폰 번호로 연락드릴게요.</p>
         <ol class="progress-v">${steps.map(([t, s], i) => `<li class="${i === 0 ? 'is-now' : ''}"><b>${t}</b><span>${s}</span></li>`).join('')}</ol>
         <dl class="receipt"><div><dt>접수번호</dt><dd class="num">#${esc(d.id)}</dd></div><div><dt>모임</dt><dd>${esc(d.group)}</dd></div><div><dt>일시</dt><dd>${esc(d.when)}</dd></div><div><dt>장소</dt><dd>${esc(d.place)}</dd></div></dl>
         <a class="btn btn-secondary btn-block" href="#/">다른 모임 둘러보기</a>
@@ -532,7 +534,7 @@
         <h1 class="heading">오늘의 취향은 이렇게 운영돼요</h1>
         <p>대구 중구의 작은 공방과 카페에서 열리는 원데이 모임이에요. 진행자 한 명과 참여자 두 명, 총 세 명이 한 테이블에 모여요. 소규모로 진행되어 실습에 온전히 집중할 수 있어요.</p>
         <h2>신청부터 모임 당일까지</h2>${stepsList()}
-        <h2>입금과 확정</h2><p>참여를 확정하면 참여 확인 페이지에 입금 계좌와 금액이 표시돼요. 10시간 안에 신청자 이름으로 입금해 주세요. 기한이 지나면 자동으로 취소되고 다음 신청자에게 기회가 넘어가요.</p>
+        <h2>입금과 확정</h2><p>신청 후 24시간 안에 모임장이 휴대폰 번호로 직접 연락드리고, 그때 입금 계좌와 금액을 안내해요. 신청자 이름으로 입금해 주세요. 입금이 확인되면 자리가 확정돼요. 기한 안에 입금하지 않으면 자리가 다음 신청자에게 넘어갈 수 있어요.</p>
         <h2>취소와 환불</h2><p>입금 전에는 언제든 비용 없이 취소할 수 있어요. 정원이 먼저 찼거나 일정이 취소되면 입금액 전액을 돌려드려요. 입금 후 사정이 생겨 취소할 때는 아래 기준을 따르고, 환불은 3영업일 안에 해드려요. 날짜 기준은 모임일 자정이에요.</p>${bulletList(TT.REFUND_RULES)}<p class="muted">자세한 내용은 <a class="text-link" href="#/policy/terms">이용약관</a> 제9·10조에 있어요.</p>
         <h2>자주 묻는 질문</h2>${faqBlock()}
       </section>` + footer();

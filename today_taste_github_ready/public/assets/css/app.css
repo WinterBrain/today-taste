@@ -287,6 +287,13 @@ textarea.input { resize: vertical; line-height: 1.6; }
 .mbti summary::-webkit-details-marker { display: none; }
 .mbti .val { font-size: var(--fs-14); color: var(--ink-3); display: inline-flex; align-items: center; gap: var(--sp-4); }
 .mbti[open] .val .icon { transform: rotate(45deg); }
+.slots { display: grid; grid-template-columns: 36px repeat(7, 1fr); gap: var(--sp-4); margin-top: var(--sp-12); align-items: center; }
+.slot-day { text-align: center; font-size: var(--fs-13); font-weight: 600; color: var(--ink-2); padding-bottom: var(--sp-4); }
+.slot-day.is-weekend { color: var(--accent); }
+.slot-hour { font-size: var(--fs-13); color: var(--ink-3); }
+.slot { height: 32px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--bg); touch-action: manipulation; }
+.slot.is-on { background: var(--accent); border-color: var(--accent); }
+@media (hover: hover) { .slot:not(.is-on):hover { border-color: var(--ink-3); } }
 .mbti-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-6); margin-top: var(--sp-4); }
 .mbti-grid .choice { padding: 0; } .mbti-grid .choice:last-child { grid-column: span 4; }
 .notice { padding: var(--sp-14) var(--sp-16); border-radius: var(--r-btn); background: var(--bg-sunken); font-size: var(--fs-14); color: var(--ink-2); }

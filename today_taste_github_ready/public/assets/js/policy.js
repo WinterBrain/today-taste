@@ -84,7 +84,7 @@
 
   const ITEMS_REQUIRED = '이름, 나이, 직업, 휴대폰 번호, 신청 이유';
   const ITEMS_OPTIONAL = 'MBTI';
-  const ITEMS_AUTO = '신청 일시, 선택한 모임과 선호 시간대, 유입 경로(광고 링크의 출처 표시), 승인·참여 확정·입금·출석 처리 기록';
+  const ITEMS_AUTO = '신청 일시, 선택한 모임과 비는 시간대, 유입 경로(광고 링크의 출처 표시), 승인·참여 확정·입금·출석 처리 기록';
 
   function privacy() {
     const sec = (n, title, body) => `<h3>${n}. ${title}</h3>${body}`;

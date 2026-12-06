@@ -123,3 +123,17 @@ test('phone caret stays after the same digit', () => {
   assert.equal(TT.caretAfterDigits('010-1234-5678', 11), 13);
   assert.equal(TT.caretAfterDigits('010', 0), 0);
 });
+
+test('free time slots: valid keys are kept, anything else is rejected', () => {
+  assert.deepEqual(TT.cleanFreeSlots(undefined), []);
+  assert.deepEqual(TT.cleanFreeSlots([]), []);
+  assert.deepEqual(TT.cleanFreeSlots(['화|18', '화|18', '토|9', '일|21']), ['화|18', '토|9', '일|21']);
+  for (const bad of ['화|18', {}, ['평일|18'], ['화|8'], ['화|22'], ['화|018'], ['화|18시'], ['금요일|18'], [18], ['화|18;DROP']]) {
+    assert.equal(TT.cleanFreeSlots(bad), null, JSON.stringify(bad));
+  }
+  assert.equal(TT.cleanFreeSlots(Array(92).fill('월|9')), null);
+});
+
+test('free time slots are merged into readable ranges', () => {
+  assert.deepEqual(TT.formatFreeSlots(['화|19', '화|18', '화|20', '토|14', '토|16']), ['화 18~21시', '토 14~15시', '토 16~17시']);
+});

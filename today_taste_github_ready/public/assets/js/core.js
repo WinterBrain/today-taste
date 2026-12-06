@@ -32,6 +32,42 @@
   const band = t => { const { h } = splitTime(t); return h >= 9 && h < 12 ? '오전' : h >= 12 && h < 18 ? '오후' : '저녁'; };
   const cellKey = s => dayBucket(s.date) + '|' + band(s.start_time);
 
+  // 신청자가 비는 시간대: 요일 + 시작 시각 한 칸(예: '월|18' = 월요일 18~19시). 옛 형식('평일|18', '토|오후')도 읽을 수 있다
+  const FREE_DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+  const FREE_FIRST = 9, FREE_LAST = 22; // 9시부터 22시까지 고를 수 있다
+  const freeKey = (day, hour) => day + '|' + hour;
+  const freeRange = (keys, day) => { // 그 요일에 고른 시간의 처음~끝(끝은 그 시각까지). 없으면 null
+    const hs = (keys || []).map(k => k.split('|')).filter(([d, h]) => d === day && /^\d+$/.test(h)).map(([, h]) => Number(h));
+    return hs.length ? { start: Math.min(...hs), end: Math.max(...hs) + 1 } : null;
+  };
+  const freeKeysOf = (day, start, end) => Array.from({ length: Math.max(0, end - start) }, (_, i) => freeKey(day, start + i));
+  // 서버가 받은 비는 시간대를 검사한다. 모두 '요일|시작 시각' 형식이고 고를 수 있는 범위 안이면 중복을 없앤 배열을, 아니면 null 을 돌려준다
+  function cleanFreeSlots(list) {
+    if (list == null) return [];
+    if (!Array.isArray(list) || list.length > FREE_DAYS.length * (FREE_LAST - FREE_FIRST)) return null;
+    for (const k of list) {
+      const m = typeof k === 'string' && /^(월|화|수|목|금|토|일)\|(\d{1,2})$/.exec(k);
+      if (!m || Number(m[2]) < FREE_FIRST || Number(m[2]) >= FREE_LAST || String(Number(m[2])) !== m[2]) return null;
+    }
+    return [...new Set(list)];
+  }
+  function formatFreeSlots(keys) {
+    const by = {}, legacy = [];
+    for (const k of keys || []) {
+      const m = /^(평일|월|화|수|목|금|토|일)\|(\d{1,2})$/.exec(k);
+      m ? (by[m[1]] = by[m[1]] || []).push(Number(m[2])) : legacy.push(k.replace('|', ' '));
+    }
+    const out = [];
+    for (const d of ['평일', ...FREE_DAYS]) {
+      const hs = (by[d] || []).sort((x, y) => x - y);
+      for (let i = 0; i < hs.length;) {
+        let j = i; while (hs[j + 1] === hs[j] + 1) j++;
+        out.push(`${d} ${hs[i]}~${hs[j] + 1}시`); i = j + 1;
+      }
+    }
+    return out.concat(legacy);
+  }
+
   function seatInfo(capacity, remaining) {
     const total = Math.max(1, Number(capacity) || 2);
     const left = Math.max(0, Math.min(total, Number(remaining) || 0));
@@ -144,6 +180,6 @@
     return { expired: false, text: `${pad(Math.floor(t / 3600))}:${pad(Math.floor((t % 3600) / 60))}:${pad(t % 60)}` };
   }
 
-  const TT = { esc, won, parseDate, parseSqlDateTime, dowKo, fmtDateShort, fmtDateLong, todayStr, daysBetween, timeLabel, timeRange, dayBucket, band, cellKey, seatInfo, parseStep, listOf, pairsOf, parseHash, formatPhone, caretAfterDigits, maskName, REFUND_RULES, JOBS, NAME_MAX, LOGO_SVG, LOGO_TAGLINE, LOGO_HTML, LOGO_MONO_HTML, validateApply, openSchedules, nextSchedule, matchesFilter, countdown, deadlineFromSeconds, clockLabel };
+  const TT = { esc, won, parseDate, parseSqlDateTime, dowKo, fmtDateShort, fmtDateLong, todayStr, daysBetween, timeLabel, timeRange, dayBucket, band, cellKey, FREE_DAYS, FREE_FIRST, FREE_LAST, freeKey, freeRange, freeKeysOf, cleanFreeSlots, formatFreeSlots, seatInfo, parseStep, listOf, pairsOf, parseHash, formatPhone, caretAfterDigits, maskName, REFUND_RULES, JOBS, NAME_MAX, LOGO_SVG, LOGO_TAGLINE, LOGO_HTML, LOGO_MONO_HTML, validateApply, openSchedules, nextSchedule, matchesFilter, countdown, deadlineFromSeconds, clockLabel };
   if (typeof module !== 'undefined' && module.exports) module.exports = TT; else root.TT = TT;
 })(typeof window !== 'undefined' ? window : globalThis);

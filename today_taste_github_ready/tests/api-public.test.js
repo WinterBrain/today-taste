@@ -9,7 +9,7 @@ test.after(async () => { await s.stop(); });
 
 const validBody = (schedule_id, phone = '010-1111-2222') => ({
   schedule_id, name: '테스트', age: 27, job: '직장인', mbti: '', phone,
-  motivation: '향을 직접 조합해 보고 싶어서 신청했어요.', preferred_times: ['토|오후'], selection_method: '직접',
+  motivation: '향을 직접 조합해 보고 싶어서 신청했어요.', preferred_times: ['토|14'], selection_method: '직접',
 });
 
 test('groups include stats and masked public reviews', async () => {
@@ -46,6 +46,19 @@ test('valid application is accepted with motivation stored', async () => {
   const db = s.open();
   assert.equal(db.prepare('SELECT motivation FROM applications WHERE id=?').get(r.body.id).motivation, '향을 직접 조합해 보고 싶어서 신청했어요.');
   db.close();
+});
+
+test('free time slots are stored as sent and malformed ones are rejected', async () => {
+  const g = (await api(s.base, '/api/public/groups')).body.groups.find(x => x.tag === '향수');
+  const sched = g.schedules.find(x => x.remaining > 0);
+  const ok = await api(s.base, '/api/public/applications', { method: 'POST', body: { ...validBody(sched.id, '010-9999-0002'), preferred_times: ['화|18', '화|19', '토|14'] } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  const db = s.open();
+  assert.equal(db.prepare('SELECT preferred_times FROM applications WHERE id=?').get(ok.body.id).preferred_times, '["화|18","화|19","토|14"]');
+  db.close();
+  const bad = await api(s.base, '/api/public/applications', { method: 'POST', body: { ...validBody(sched.id, '010-9999-0003'), preferred_times: ['아무거나'] } });
+  assert.equal(bad.status, 400);
+  assert.match(bad.body.error, /비는 시간대/);
 });
 
 test('a session that already started today is neither listed nor bookable', async () => {

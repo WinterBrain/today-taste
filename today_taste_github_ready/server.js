@@ -48,7 +48,7 @@ const safeUser = r => r ? {id:r.id,name:r.name,username:r.username,role:r.role,a
 const audit = (userId, action, entityType, entityId, detail={}) => db.prepare('INSERT INTO audit_logs(user_id,action,entity_type,entity_id,detail) VALUES(?,?,?,?,?)').run(userId||null,action,entityType,String(entityId??''),JSON.stringify(detail));
 const notify = (applicationId,type,payload={}) => db.prepare('INSERT INTO notifications(application_id,type,payload,status) VALUES(?,?,?,?)').run(applicationId,type,JSON.stringify(payload),'queued');
 // 이름 가림·직업 목록은 신청자 화면과 같은 규칙을 쓰도록 core.js 에서 가져온다
-const {maskName,JOBS,NAME_MAX} = require('./public/assets/js/core.js');
+const {maskName,JOBS,NAME_MAX,cleanFreeSlots} = require('./public/assets/js/core.js');
 const {LINK_VALID_SQL,purgeApplication,runRetention} = require('./lib/retention');
 const scheduleError = b => !/^\d{4}-\d{2}-\d{2}$/.test(String(b.date||''))||!/^\d{2}:\d{2}$/.test(String(b.start_time||''))||!/^\d{2}:\d{2}$/.test(String(b.end_time||'')) ? '날짜는 YYYY-MM-DD, 시간은 HH:MM 형식이어야 합니다.' : !String(b.place||'').trim() ? '장소가 필요합니다.' : !(Number.isInteger(Number(b.capacity))&&Number(b.capacity)>=1) ? '정원은 1명 이상이어야 합니다.' : !(Number(b.fee)>=0) ? '참가비는 0원 이상이어야 합니다.' : null;
 const paymentInfo = () => process.env.PAYMENT_ACCOUNT ? {bank:process.env.PAYMENT_BANK||'',account:process.env.PAYMENT_ACCOUNT,holder:process.env.PAYMENT_HOLDER||''} : null;
@@ -114,9 +114,11 @@ app.post('/api/public/applications',(req,res)=>{
   if(!Number.isInteger(age)||age<19||age>35) return res.status(400).json({error:'만 19~35세만 신청할 수 있어요.'});
   if(!/^010-\d{4}-\d{4}$/.test(phone)) return res.status(400).json({error:'휴대폰 번호를 010-0000-0000 형식으로 입력해 주세요.'});
   if(motivation.length<10||motivation.length>300) return res.status(400).json({error:'신청 이유를 10자 이상 300자 이하로 적어주세요.'});
+  const freeTimes=cleanFreeSlots(b.preferred_times);
+  if(!freeTimes) return res.status(400).json({error:'비는 시간대 형식이 올바르지 않아요. 화면에서 다시 골라주세요.'});
   try{
     const r=db.prepare(`INSERT INTO applications(group_id,schedule_id,name,age,job,mbti,phone,ad_source,preferred_times,selection_method,motivation,marketing_ok)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(s.group_id,s.id,name,age,String(b.job).trim(),String(b.mbti||'').toUpperCase().trim(),phone,String(b.ad_source||'직접/기타'),JSON.stringify(b.preferred_times||[]),String(b.selection_method||'직접'),motivation,b.marketing_ok?1:0);
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(s.group_id,s.id,name,age,String(b.job).trim(),String(b.mbti||'').toUpperCase().trim(),phone,String(b.ad_source||'직접/기타'),JSON.stringify(freeTimes),String(b.selection_method||'직접'),motivation,b.marketing_ok?1:0);
     audit(null,'application_created','application',r.lastInsertRowid,{schedule_id:s.id}); res.json({ok:true,id:r.lastInsertRowid,status:'접수'});
   }catch(e){ if(String(e.message).includes('UNIQUE')) return res.status(409).json({error:'이미 이 일정에 같은 번호로 신청했어요. 신청 현황은 카카오톡 채널로 문의해 주세요.'}); throw e; }
 });
