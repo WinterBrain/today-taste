@@ -127,13 +127,14 @@ test('phone caret stays after the same digit', () => {
 test('free time slots: valid keys are kept, anything else is rejected', () => {
   assert.deepEqual(TT.cleanFreeSlots(undefined), []);
   assert.deepEqual(TT.cleanFreeSlots([]), []);
-  assert.deepEqual(TT.cleanFreeSlots(['화|18', '화|18', '토|9', '일|21']), ['화|18', '토|9', '일|21']);
-  for (const bad of ['화|18', {}, ['평일|18'], ['화|8'], ['화|22'], ['화|018'], ['화|18시'], ['금요일|18'], [18], ['화|18;DROP']]) {
+  assert.deepEqual(TT.cleanFreeSlots(['화|19', '화|19', '토|9', '일|21']), ['화|19', '토|9', '일|21']);
+  for (const bad of ['화|19', {}, ['평일|19'], ['화|18'], ['화|8'], ['화|23'], ['화|019'], ['화|19시'], ['금요일|19'], [19], ['화|19;DROP']]) {
     assert.equal(TT.cleanFreeSlots(bad), null, JSON.stringify(bad));
   }
-  assert.equal(TT.cleanFreeSlots(Array(92).fill('월|9')), null);
+  assert.equal(TT.cleanFreeSlots(Array(50).fill('월|9')), null);
 });
 
 test('free time slots are merged into readable ranges', () => {
-  assert.deepEqual(TT.formatFreeSlots(['화|19', '화|18', '화|20', '토|14', '토|16']), ['화 18~21시', '토 14~15시', '토 16~17시']);
+  assert.deepEqual(TT.formatFreeSlots(['화|19', '화|17', '화|21', '토|9', '토|13']), ['화 17~23시', '토 9~11시', '토 13~15시']);
+  assert.deepEqual(TT.formatFreeSlots(['평일|18', '화|18', '토|오후']), ['평일 18~19시', '화 18~19시', '토 오후']);
 });

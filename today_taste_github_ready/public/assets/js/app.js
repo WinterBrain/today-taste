@@ -414,9 +414,9 @@
           <p class="hint">정해진 일정이 맞지 않을 때, 다른 시간에 모임을 열 수 있는지 살펴보려고 여쭤봐요. 시간을 낼 수 있는 칸을 눌러주세요. 비워 두셔도 신청에는 문제없어요.</p>
           <div class="slots" role="group" aria-labelledby="l-free">
             <span></span>${TT.FREE_DAYS.map(d => `<b class="slot-day${d === '토' || d === '일' ? ' is-weekend' : ''}">${d}</b>`).join('')}
-            ${Array.from({ length: TT.FREE_LAST - TT.FREE_FIRST }, (_, i) => TT.FREE_FIRST + i).map(h => `<span class="slot-hour num">${h}시</span>${TT.FREE_DAYS.map(d => { const k = TT.freeKey(d, h), on = f.free.includes(k); return `<button type="button" class="slot${on ? ' is-on' : ''}" aria-pressed="${on}" aria-label="${d}요일 ${h}~${h + 1}시" data-action="freeCell" data-key="${k}"></button>`; }).join('')}`).join('')}
+            ${TT.FREE_STARTS.map(h => `<span class="slot-hour num">${TT.freeLabel(h)}</span>${TT.FREE_DAYS.map(d => { const k = TT.freeKey(d, h), on = f.free.includes(k); return `<button type="button" class="slot${on ? ' is-on' : ''}" aria-pressed="${on}" aria-label="${d}요일 ${TT.freeLabel(h)}" data-action="freeCell" data-key="${k}"></button>`; }).join('')}`).join('')}
           </div>
-          <div class="hint-row"><p class="hint">${f.free.length ? '고른 시간: ' + TT.formatFreeSlots(f.free).join(' · ') : '한 칸이 1시간이에요. 예) 화요일 18시 칸 = 화 18~19시'}</p>${f.free.length ? '<button type="button" class="text-link" data-action="freeClear">모두 지우기</button>' : ''}</div></div>
+          <div class="hint-row"><p class="hint">${f.free.length ? '고른 시간: ' + TT.formatFreeSlots(f.free).join(' · ') : '한 칸이 2시간이에요. 예) 화요일 19~21시 칸 = 화 19~21시'}</p>${f.free.length ? '<button type="button" class="text-link" data-action="freeClear">모두 지우기</button>' : ''}</div></div>
         <div class="notice"><b>신청 후 이렇게 진행돼요</b><ol><li>24시간 안에 모임장이 휴대폰 번호로 연락해요</li><li>안내받은 계좌로 입금해요</li><li>입금이 확인되면 자리가 확정돼요</li></ol></div>
         <div class="agree-group">
           <label class="agree"><input type="checkbox" data-agree="agreeRequired" ${f.agreeRequired ? 'checked' : ''} ${inv('agreeRequired')}><span><em class="req">필수</em> 개인정보 수집·이용 동의</span><button type="button" class="text-link" data-action="policy" data-tab="privacy">보기</button></label>${err('agreeRequired')}
