@@ -2,7 +2,7 @@
 window.SITE = {
   name: '모인데이',
   region: '대구',
-  contactUrl: 'https://www.instagram.com/moin_day/',  // 문의는 인스타그램 DM
+  contactUrl: 'https://ig.me/m/daegu_moin_day',  // 문의: 인스타그램 @daegu_moin_day DM 창으로 바로 이동
   contactLabel: '인스타그램 DM',
   csHours: '평일 11:00–18:00 (점심 13:00–14:00)',
   business: { company: '모인데이' },
