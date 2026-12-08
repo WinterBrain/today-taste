@@ -5,7 +5,23 @@ on:
   workflow_dispatch:
 concurrency: deploy
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: today_taste_github_ready
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: today_taste_github_ready/package-lock.json
+      - run: npm ci
+      - run: npm test
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Deploy over SSH
@@ -16,3 +32,14 @@ jobs:
           install -m 600 /dev/null key
           printf '%s\n' "$KEY" > key
           ssh -i key -o StrictHostKeyChecking=accept-new ubuntu@"$HOST" '~/deploy.sh'
+
+      - name: Health check after deploy
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS https://moin-day.duckdns.org/api/health | grep -q '"ok":true'; then
+              echo "health ok"; exit 0
+            fi
+            echo "waiting ($i/12)"; sleep 10
+          done
+          echo "::error::배포 후 /api/health 응답 없음 — 서버 확인 필요"
+          exit 1
