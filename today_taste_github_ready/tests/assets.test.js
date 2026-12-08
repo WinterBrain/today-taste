@@ -5,14 +5,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { startServer, ROOT } = require('./helpers');
 
-test('every seeded image path exists under public/', async () => {
+test('every image path in the DB exists under public/ (seed uses no dummy photos)', async () => {
   const s = await startServer();
   try {
     const db = s.open();
     const rows = db.prepare('SELECT name,cover_url,gallery_json,host_photo_url FROM groups').all();
     db.close();
     const urls = rows.flatMap(g => [g.cover_url, g.host_photo_url, ...JSON.parse(g.gallery_json)]).filter(Boolean);
-    assert.ok(urls.length >= 9, 'at least 9 seeded images');
     for (const u of urls) assert.ok(fs.existsSync(path.join(ROOT, 'public', u)), 'missing ' + u);
   } finally { await s.stop(); }
 });

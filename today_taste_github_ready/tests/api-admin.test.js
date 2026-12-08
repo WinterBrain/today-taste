@@ -22,10 +22,11 @@ test('admin can save new group content fields', async () => {
 });
 
 test('PATCH without new fields keeps existing content', async () => {
+  await api(s.base, '/api/admin/groups/1', { method: 'PATCH', token: admin, body: { cover_url: '/uploads/keep.jpg' } });
   await api(s.base, '/api/admin/groups/1', { method: 'PATCH', token: admin, body: { name: '나만의 시그니처 향수 만들기' } });
   const g = (await api(s.base, '/api/admin/groups', { token: admin })).body.groups.find(x => x.id === 1);
   assert.ok(JSON.parse(g.for_whom_json).length >= 3);
-  assert.ok(g.cover_url);
+  assert.equal(g.cover_url, '/uploads/keep.jpg');
 });
 
 test('applications list carries motivation and server-computed payment seconds', async () => {
