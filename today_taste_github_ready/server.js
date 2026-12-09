@@ -47,6 +47,7 @@ const parseJson = (v,f=[]) => { try { return JSON.parse(v||''); } catch(e) { ret
 const safeUser = r => r ? {id:r.id,name:r.name,username:r.username,role:r.role,active:!!r.active,mustChangePassword:!!r.must_change_password,lastLogin:r.last_login} : null;
 const audit = (userId, action, entityType, entityId, detail={}) => db.prepare('INSERT INTO audit_logs(user_id,action,entity_type,entity_id,detail) VALUES(?,?,?,?,?)').run(userId||null,action,entityType,String(entityId??''),JSON.stringify(detail));
 // 운영자 텔레그램 알림(TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT_ID 가 있을 때만). 실패해도 신청 처리에는 영향 없음
+const ADMIN_URL = process.env.ADMIN_URL || 'https://moin-day.duckdns.org/admin.html';
 const tgAlert = text => { const t=process.env.TELEGRAM_BOT_TOKEN, c=process.env.TELEGRAM_CHAT_ID; if(!t||!c||typeof fetch!=='function') return;
   fetch(`https://api.telegram.org/bot${t}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:c,text,disable_web_page_preview:true})}).catch(e=>console.warn('텔레그램 알림 실패',e.message)); };
 const appLine = id => { const r=db.prepare('SELECT a.name,a.age,g.name gname,s.date,s.start_time FROM applications a JOIN groups g ON g.id=a.group_id JOIN schedules s ON s.id=a.schedule_id WHERE a.id=?').get(id); return r?`${r.gname}\n${r.date} ${r.start_time} · ${r.name}(${r.age})`:''; };
@@ -123,7 +124,7 @@ app.post('/api/public/applications',(req,res)=>{
   try{
     const r=db.prepare(`INSERT INTO applications(group_id,schedule_id,name,age,job,mbti,phone,ad_source,preferred_times,selection_method,motivation,marketing_ok)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(s.group_id,s.id,name,age,String(b.job).trim(),String(b.mbti||'').toUpperCase().trim(),phone,String(b.ad_source||'직접/기타'),JSON.stringify(freeTimes),String(b.selection_method||'직접'),motivation,b.marketing_ok?1:0);
-    audit(null,'application_created','application',r.lastInsertRowid,{schedule_id:s.id}); tgAlert(`📝 새 신청이 들어왔어요\n${appLine(r.lastInsertRowid)}\n운영콘솔에서 확인: /admin.html`); res.json({ok:true,id:r.lastInsertRowid,status:'접수'});
+    audit(null,'application_created','application',r.lastInsertRowid,{schedule_id:s.id}); tgAlert(`📝 새 신청이 들어왔어요\n${appLine(r.lastInsertRowid)}\n운영콘솔에서 확인: ${ADMIN_URL}`); res.json({ok:true,id:r.lastInsertRowid,status:'접수'});
   }catch(e){ if(String(e.message).includes('UNIQUE')) return res.status(409).json({error:'이미 이 일정에 같은 번호로 신청했어요. 신청 현황은 인스타그램 DM으로 문의해 주세요.'}); throw e; }
 });
 app.get('/api/public/participation/:token',(req,res)=>{
