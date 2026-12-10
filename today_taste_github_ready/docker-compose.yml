@@ -4,11 +4,11 @@ services:
     container_name: today-taste
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       PORT: 3000
       DB_PATH: /app/data/today_taste.sqlite
-      JWT_SECRET: ${JWT_SECRET:-change-this-before-production}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       TRUST_PROXY: 1
       PAYMENT_BANK: ${PAYMENT_BANK:-}
       PAYMENT_ACCOUNT: ${PAYMENT_ACCOUNT:-}

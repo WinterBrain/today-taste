@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const express = require('express');
 const Database = require('better-sqlite3');
 const bcrypt = require('bcryptjs');
+const { rateLimit } = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
 const cron = require('node-cron');
 
@@ -21,6 +22,9 @@ function loadEnv(){
 loadEnv();
 const PORT = Number(process.env.PORT || 3000);
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-change-me-please';
+if (process.env.NODE_ENV === 'production' && (Buffer.byteLength(JWT_SECRET) < 32 || JWT_SECRET === 'change-this-before-production')) {
+  throw new Error('운영 환경에 32바이트 이상의 JWT_SECRET을 설정해야 합니다.');
+}
 const DB_PATH = path.resolve(__dirname, process.env.DB_PATH || './data/today_taste.sqlite');
 fs.mkdirSync(path.dirname(DB_PATH), {recursive:true});
 const db = new Database(DB_PATH);
@@ -36,6 +40,12 @@ const {UPLOAD_MAX_BYTES,imageExt,saveImage} = require('./lib/upload');
 
 const app = express();
 if(process.env.TRUST_PROXY==='1') app.set('trust proxy',1);
+const limitRequests = (windowMs, limit, skipSuccessfulRequests = false) => rateLimit({
+  windowMs, limit, skipSuccessfulRequests, standardHeaders: 'draft-8', legacyHeaders: false,
+  message: {error:'요청이 너무 많습니다. 잠시 뒤 다시 시도해 주세요.'},
+});
+app.post('/api/auth/login', limitRequests(15 * 60_000, 10, true));
+app.post('/api/public/applications', limitRequests(10 * 60_000, 30));
 app.use(express.json({limit:'1mb'}));
 app.use(express.urlencoded({extended:false}));
 app.use(express.static(path.join(__dirname,'public')));
@@ -64,8 +74,8 @@ function auth(req,res,next){
   const h=req.headers.authorization||''; const t=h.startsWith('Bearer ')?h.slice(7):null;
   if(!t) return res.status(401).json({error:'로그인이 필요합니다.'});
   try{
-    const p=jwt.verify(t,JWT_SECRET); const u=db.prepare('SELECT * FROM users WHERE id=?').get(p.id);
-    if(!u || !u.active) return res.status(401).json({error:'사용할 수 없는 계정입니다.'});
+    const p=jwt.verify(t,JWT_SECRET,{algorithms:['HS256']}); const u=db.prepare('SELECT * FROM users WHERE id=?').get(p.id);
+    if(!u || !u.active || p.sv !== u.session_version) return res.status(401).json({error:'로그인이 만료되었거나 사용할 수 없는 계정입니다.'});
     req.user=u; next();
   }catch(e){ return res.status(401).json({error:'로그인이 만료되었습니다.'}); }
 }
@@ -89,14 +99,17 @@ app.post('/api/auth/login',async(req,res)=>{
   const u=db.prepare('SELECT * FROM users WHERE username=? COLLATE NOCASE').get(String(req.body.username||'').trim());
   if(!u || !u.active || !(await bcrypt.compare(String(req.body.password||''),u.password_hash))) return res.status(401).json({error:'아이디 또는 비밀번호를 확인해 주세요.'});
   db.prepare("UPDATE users SET last_login=datetime('now','localtime') WHERE id=?").run(u.id);
-  audit(u.id,'login','user',u.id); const access=jwt.sign({id:u.id,role:u.role},JWT_SECRET,{expiresIn:'10h'});
+  audit(u.id,'login','user',u.id); const access=jwt.sign({id:u.id,sv:u.session_version},JWT_SECRET,{algorithm:'HS256',expiresIn:'10h'});
   res.json({token:access,user:safeUser({...u,last_login:nowSql()})});
 });
 app.get('/api/auth/me',auth,(req,res)=>res.json({user:safeUser(req.user)}));
 app.post('/api/auth/change-password',auth,async(req,res)=>{
   const {currentPassword,newPassword}=req.body; if(!newPassword||newPassword.length<8) return res.status(400).json({error:'새 비밀번호는 8자 이상이어야 합니다.'});
   if(!(await bcrypt.compare(String(currentPassword||''),req.user.password_hash))) return res.status(400).json({error:'현재 비밀번호가 맞지 않습니다.'});
-  const hash=await bcrypt.hash(newPassword,12); db.prepare('UPDATE users SET password_hash=?, must_change_password=0 WHERE id=?').run(hash,req.user.id); audit(req.user.id,'change_password','user',req.user.id); res.json({ok:true});
+  const hash=await bcrypt.hash(newPassword,12);
+  const changed=db.prepare('UPDATE users SET password_hash=?, session_version=session_version+1, must_change_password=0 WHERE id=? AND active=1 AND session_version=?').run(hash,req.user.id,req.user.session_version);
+  if(!changed.changes) return res.status(401).json({error:'로그인이 만료되었습니다. 다시 로그인해 주세요.'});
+  audit(req.user.id,'change_password','user',req.user.id); res.json({ok:true});
 });
 
 app.get('/api/public/groups',(req,res)=>{
@@ -231,7 +244,7 @@ app.post('/api/admin/schedules/:id/cancel',auth,(req,res)=>{const s=db.prepare('
 app.get('/api/admin/operators',auth,adminOnly,(req,res)=>{const users=db.prepare("SELECT id,name,username,role,active,must_change_password,last_login,created_at FROM users WHERE role='operator' ORDER BY id DESC").all();const og=db.prepare('SELECT user_id,group_id FROM operator_groups').all();res.json({operators:users.map(u=>({...u,active:!!u.active,must_change_password:!!u.must_change_password,group_ids:og.filter(x=>x.user_id===u.id).map(x=>x.group_id)}))});});
 app.post('/api/admin/operators',auth,adminOnly,async(req,res)=>{const {name,username,password,group_ids=[]}=req.body;if(!name||!username||!password||password.length<8)return res.status(400).json({error:'이름·아이디와 8자 이상 임시 비밀번호가 필요합니다.'});try{const hash=await bcrypt.hash(password,12);const r=db.prepare("INSERT INTO users(name,username,password_hash,role,must_change_password) VALUES(?,?,?,'operator',1)").run(name.trim(),username.trim(),hash);for(const gid of group_ids)db.prepare('INSERT OR IGNORE INTO operator_groups(user_id,group_id) VALUES(?,?)').run(r.lastInsertRowid,Number(gid));audit(req.user.id,'create_operator','user',r.lastInsertRowid);res.json({ok:true,id:r.lastInsertRowid});}catch(e){if(String(e.message).includes('UNIQUE'))return res.status(409).json({error:'이미 사용 중인 아이디입니다.'});throw e;}});
 app.patch('/api/admin/operators/:id',auth,adminOnly,(req,res)=>{const id=Number(req.params.id);if(req.body.active!==undefined)db.prepare('UPDATE users SET active=? WHERE id=? AND role=\'operator\'').run(req.body.active?1:0,id);if(Array.isArray(req.body.group_ids)){const tx=db.transaction(()=>{db.prepare('DELETE FROM operator_groups WHERE user_id=?').run(id);for(const gid of req.body.group_ids)db.prepare('INSERT OR IGNORE INTO operator_groups(user_id,group_id) VALUES(?,?)').run(id,Number(gid));});tx();}audit(req.user.id,'update_operator','user',id);res.json({ok:true});});
-app.post('/api/admin/operators/:id/reset-password',auth,adminOnly,async(req,res)=>{if(!req.body.password||req.body.password.length<8)return res.status(400).json({error:'8자 이상 임시 비밀번호가 필요합니다.'});const hash=await bcrypt.hash(req.body.password,12);db.prepare('UPDATE users SET password_hash=?,must_change_password=1 WHERE id=? AND role=\'operator\'').run(hash,Number(req.params.id));audit(req.user.id,'reset_operator_password','user',req.params.id);res.json({ok:true});});
+app.post('/api/admin/operators/:id/reset-password',auth,adminOnly,async(req,res)=>{if(!req.body.password||req.body.password.length<8)return res.status(400).json({error:'8자 이상 임시 비밀번호가 필요합니다.'});const hash=await bcrypt.hash(req.body.password,12);db.prepare('UPDATE users SET password_hash=?,session_version=session_version+1,must_change_password=1 WHERE id=? AND role=\'operator\'').run(hash,Number(req.params.id));audit(req.user.id,'reset_operator_password','user',req.params.id);res.json({ok:true});});
 
 app.get('/api/admin/refunds',auth,adminOnly,(req,res)=>{const rows=db.prepare(`SELECT r.*,a.name,a.phone,g.name group_name,s.date,s.start_time FROM refunds r LEFT JOIN applications a ON a.id=r.application_id LEFT JOIN groups g ON g.id=a.group_id LEFT JOIN schedules s ON s.id=a.schedule_id ORDER BY r.id DESC`).all();res.json({refunds:rows});});
 app.post('/api/admin/refunds/:id/complete',auth,adminOnly,(req,res)=>{db.prepare("UPDATE refunds SET status='처리완료',processed_at=datetime('now','localtime') WHERE id=?").run(Number(req.params.id));audit(req.user.id,'complete_refund','refund',req.params.id);res.json({ok:true});});

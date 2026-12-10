@@ -4,6 +4,7 @@ const path = require('path');
 
 // 기존 테이블에 추가되는 컬럼은 여기에만 선언한다. server.js 와 scripts/seed-demo.js 가 함께 사용한다.
 const COLUMNS = {
+  users: [['session_version', 'INTEGER NOT NULL DEFAULT 0']],
   groups: [
     ['host_name', "TEXT NOT NULL DEFAULT ''"], ['host_role', "TEXT NOT NULL DEFAULT ''"],
     ['order_json', "TEXT NOT NULL DEFAULT '[]'"], ['prep_json', "TEXT NOT NULL DEFAULT '[]'"],

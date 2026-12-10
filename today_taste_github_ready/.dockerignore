@@ -1,0 +1,16 @@
+# Allow only files required by the production image.
+**
+!Dockerfile
+!.dockerignore
+!package.json
+!package-lock.json
+!server.js
+!schema.sql
+!lib/
+!lib/**
+!public/
+!public/**
+**/.env*
+**/*.sqlite*
+**/*.pem
+**/*.key
