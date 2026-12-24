@@ -253,9 +253,7 @@
   const nextKey = g => { const n = TT.nextSchedule(g); return n ? n.date + n.start_time : '9999'; };
 
   routes[''] = function renderHome() {
-    const t = today();
-    const openGroups = S.groups.filter(g => TT.openSchedules(g).length);
-    const thisWeek = openGroups.filter(g => TT.openSchedules(g).some(s => TT.daysBetween(t, s.date) <= 7))
+    const openGroups = S.groups.filter(g => TT.openSchedules(g).length)
       .sort((a, b) => nextKey(a).localeCompare(nextKey(b)));
 
     let h = topbar({ right: '<a class="text-link" href="#/guide">이용 안내</a>' });
@@ -264,7 +262,7 @@
         <div class="banner-copy"><div class="banner-head"><ul class="banner-tags"><li>대구</li><li>원데이클래스</li><li>누구나 환영</li></ul><strong>취미 하나로 모여<br><mark>같이 웃는</mark><br>하루 두 시간</strong></div><span>참여 방법 알아보기 ${UI.icon('forward', 'icon icon-sm')}</span></div>
       </a></div>`;
     // "모든 모임"·필터 칩·"언제 시간 되세요?" 섹션은 뺐다(요청). 후기 섹션은 보류(SHOW_REVIEWS)
-    if (thisWeek.length) h += `<section class="section">${sectionHead('이번 주 열리는 모임', '7일 안에 열리는 일정이에요')}<div class="hscroll">${thisWeek.map(g => groupCard(g, { wide: true })).join('')}</div></section>`;
+    if (openGroups.length) h += `<section class="section">${sectionHead('모집 중인 클래스', '지금 신청할 수 있는 모임이에요')}<div class="hscroll">${openGroups.map(g => groupCard(g, { wide: true })).join('')}</div></section>`;
     if (SHOW_REVIEWS && S.reviews.length) h += `<section class="section">${sectionHead('다녀온 분들의 후기', '참여 후 직접 남긴 평가예요')}<div class="hscroll">${S.reviews.map(r => reviewCard(r)).join('')}</div></section>`;
     h += `<section class="section">${sectionHead('처음이라면', '신청부터 모임 당일까지 이렇게 진행돼요')}${promiseRow()}${stepsList()}<a class="more-link" href="#/guide">입금·환불 기준까지 자세히 보기${UI.icon('forward', 'icon icon-sm')}</a></section>`;
     h += `<section class="section">${sectionHead('자주 묻는 질문')}${faqBlock()}</section>`;
