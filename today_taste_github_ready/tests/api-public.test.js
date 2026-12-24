@@ -2,14 +2,43 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer, api } = require('./helpers');
+const { PRIVACY_CONSENT_VERSION } = require('../public/assets/js/core');
 
 let s;
 test.before(async () => { s = await startServer(); });
 test.after(async () => { await s.stop(); });
 
 const validBody = (schedule_id, phone = '010-1111-2222') => ({
-  schedule_id, name: '테스트', age: 27, job: '직장인', mbti: '', phone,
+  schedule_id, name: '테스트', age: 27, job: '직장인', mbti: '', phone, instagram_id: 'test.account',
+  privacy_consent: true, privacy_consent_version: PRIVACY_CONSENT_VERSION,
   motivation: '향을 직접 조합해 보고 싶어서 신청했어요.', preferred_times: ['토|13'], selection_method: '직접',
+});
+
+test('application requires Instagram ID and accepts optional KakaoTalk ID', async () => {
+  const g = (await api(s.base, '/api/public/groups')).body.groups.find(x => x.tag === '향수');
+  const id = g.schedules.find(x => x.remaining > 0).id;
+  const submit = body => api(s.base, '/api/public/applications', { method: 'POST', body });
+  const body = validBody(id, '010-9999-0021');
+  for (const instagram_id of [undefined, '  ', 'has space', 'https://example.com', 123]) {
+    const bad = await submit({ ...body, instagram_id });
+    assert.equal(bad.status, 400);
+    assert.match(bad.body.error, /인스타/);
+  }
+  for (const patch of [{privacy_consent: undefined}, {privacy_consent: false}, {privacy_consent_version: 'old'}]) {
+    const bad = await submit({ ...body, ...patch });
+    assert.equal(bad.status, 400);
+    assert.match(bad.body.error, /동의/);
+  }
+  const optional = await submit({ ...body, instagram_id: ' @test.account ' });
+  assert.equal(optional.status, 200, JSON.stringify(optional.body));
+  const both = await submit({ ...body, phone: '010-9999-0022', instagram_id: 'test_2', kakao_id: ' sample-id ' });
+  assert.equal(both.status, 200, JSON.stringify(both.body));
+  const db = s.open();
+  const get = id => db.prepare('SELECT instagram_id,kakao_id FROM applications WHERE id=?').get(id);
+  assert.deepEqual(get(optional.body.id), { instagram_id: 'test.account', kakao_id: '' });
+  assert.deepEqual(get(both.body.id), { instagram_id: 'test_2', kakao_id: 'sample-id' });
+  assert.equal(db.prepare('SELECT privacy_consent_version FROM applications WHERE id=?').get(optional.body.id).privacy_consent_version, PRIVACY_CONSENT_VERSION);
+  db.close();
 });
 
 test('groups include stats and masked public reviews', async () => {

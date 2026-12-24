@@ -12,4 +12,5 @@ window.SITE = {
   hostingProvider: 'Oracle Cloud Infrastructure(일본 도쿄 리전)',
   // 약관·처리방침 시행일. 내용을 바꾸면 새 날짜로 고치고, 이용자에게 불리한 변경은 30일 전에 공지합니다.
   policyEffectiveDate: '2026-10-01',
+  privacyEffectiveDate: '2026-12-24',
 };

@@ -26,16 +26,24 @@ test('retention purges by paid status and schedule age, and expires old links', 
     paidOld: app(y6, '010-0000-0005', '평가완료', true),
     paidKept: app(y4, '010-0000-0006', '평가완료', true),
   };
+  db.prepare("UPDATE applications SET instagram_id='test.ig', kakao_id='test-kakao'").run();
+  const freeOld = app(d31, '010-0000-0011', '확정', true);
+  db.prepare("INSERT INTO audit_logs(action,entity_type,entity_id,detail) VALUES('participation_accepted','application',?,?)")
+    .run(String(freeOld), JSON.stringify({ free: true }));
   const r = runRetention(db);
-  const row = id => db.prepare('SELECT name,purged_at,participation_token t FROM applications WHERE id=?').get(id);
+  const row = id => db.prepare('SELECT name,purged_at,instagram_id,kakao_id,participation_token t FROM applications WHERE id=?').get(id);
   assert.equal(row(a.unpaidOld).name, '(파기)');
+  assert.equal(row(a.unpaidOld).instagram_id, '');
+  assert.equal(row(a.unpaidOld).kakao_id, '');
+  assert.equal(row(a.unpaidRecent).instagram_id, 'test.ig');
   assert.ok(row(a.staleOld).purged_at, 'unprocessed applications past 30 days are purged too');
   assert.equal(row(a.unpaidRecent).purged_at, null);
   assert.equal(row(a.unpaidRecent).t, null, 'link older than 7 days is cleared');
   assert.equal(row(a.linkFresh).t, 'tok-6');
   assert.ok(row(a.paidOld).purged_at);
   assert.equal(row(a.paidKept).purged_at, null);
-  assert.deepEqual(r, { purged: 3, links: 1 });
+  assert.ok(row(freeOld).purged_at);
+  assert.deepEqual(r, { purged: 4, links: 1 });
   assert.deepEqual(runRetention(db), { purged: 0, links: 0 }, 'idempotent');
   db.close(); fs.rmSync(dir, { recursive: true, force: true });
 });

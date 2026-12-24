@@ -54,7 +54,7 @@ test('hash parsing', () => {
 });
 
 test('apply validation', () => {
-  const ok = { name: '김하나', age: '27', job: '직장인', phone: '010-1234-5678', motivation: '커피 취향을 찾고 싶어요!', agreeRequired: true };
+  const ok = { name: '김하나', age: '27', job: '직장인', phone: '010-1234-5678', instagram_id: 'test.account', motivation: '커피 취향을 찾고 싶어요!', agreeRequired: true };
   assert.deepEqual(TT.validateApply(ok), {});
   const e = TT.validateApply({ ...ok, name: ' ', age: '18', job: '', phone: '010-123', motivation: '   짧음   ', agreeRequired: false });
   assert.deepEqual(Object.keys(e).sort(), ['age', 'agreeRequired', 'job', 'motivation', 'name', 'phone']);
@@ -109,7 +109,7 @@ test('name masking matches the server rule', () => {
 });
 
 test('job allow-list and name length', () => {
-  const ok = { name: '김하나', age: '27', job: '직장인', phone: '010-1234-5678', motivation: '커피 취향을 찾고 싶어요!', agreeRequired: true };
+  const ok = { name: '김하나', age: '27', job: '직장인', phone: '010-1234-5678', instagram_id: 'test.account', motivation: '커피 취향을 찾고 싶어요!', agreeRequired: true };
   assert.ok(TT.validateApply({ ...ok, job: '해커' }).job);
   assert.ok(TT.validateApply({ ...ok, name: '가'.repeat(21) }).name);
   assert.deepEqual(TT.validateApply({ ...ok, name: '가'.repeat(20) }), {});

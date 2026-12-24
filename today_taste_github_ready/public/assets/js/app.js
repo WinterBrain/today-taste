@@ -4,7 +4,7 @@
   const { esc, won } = TT;
   const $app = document.getElementById('app');
 
-  const emptyForm = () => ({ name: '', age: '', job: '', mbti: '', phone: '', motivation: '', free: [], agreeRequired: false, agreeMarketing: false });
+  const emptyForm = () => ({ name: '', age: '', job: '', mbti: '', phone: '', kakao_id: '', instagram_id: '', motivation: '', free: [], agreeRequired: false, agreeMarketing: false });
   const S = {
     groups: [], reviews: [], loaded: false, error: '',
     filter: 'all', faqTab: 0,
@@ -419,6 +419,8 @@
         <div class="field"><span class="label" id="l-job">직업</span><div class="choice-row" role="radiogroup" aria-labelledby="l-job">${JOBS.map(j => `<button type="button" class="choice${f.job === j ? ' is-on' : ''}" role="radio" aria-checked="${f.job === j}" data-action="choose" data-key="job" data-val="${j}">${j}</button>`).join('')}</div>${err('job')}</div>
         <details class="field mbti"${mbti !== '모름' ? ' open' : ''}><summary><span class="label">MBTI <em>선택</em></span><span class="val">${esc(mbti)} ${UI.icon('plus', 'icon icon-sm')}</span></summary><div class="mbti-grid">${[...MBTI, '모름'].map(m => `<button type="button" class="choice${mbti === m ? ' is-on' : ''}" data-action="choose" data-key="mbti" data-val="${m}">${m}</button>`).join('')}</div></details>
         <div class="field"><label for="f-phone">휴대폰 번호</label><input id="f-phone" class="input num" data-bind="phone" value="${esc(f.phone)}" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" ${inv('phone')}><p class="hint">신청 후 24시간 안에 모임장이 이 번호로 연락드려요</p>${err('phone')}</div>
+        <div class="field"><label for="f-kakao">카톡 아이디 <em>선택</em></label><input id="f-kakao" class="input" data-bind="kakao_id" value="${esc(f.kakao_id)}" maxlength="${TT.KAKAO_ID_MAX}" autocapitalize="none" autocorrect="off" spellcheck="false" ${inv('kakao_id')}>${err('kakao_id')}</div>
+        <div class="field"><label for="f-instagram">인스타 아이디 <em>필수</em></label><input id="f-instagram" class="input" data-bind="instagram_id" value="${esc(f.instagram_id)}" maxlength="${TT.INSTAGRAM_ID_MAX + 1}" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="@username" required ${inv('instagram_id')}>${err('instagram_id')}</div>
         <div class="field"><label for="f-mot">신청 이유</label><textarea id="f-mot" class="input" rows="4" data-bind="motivation" maxlength="300" placeholder="이 모임이 궁금해진 계기나 해보고 싶은 걸 편하게 적어주세요. 진행자가 모임을 준비할 때 참고해요." ${inv('motivation')}>${esc(f.motivation)}</textarea><div class="hint-row"><p class="hint">10자 이상 적어주세요</p><p class="hint num"><span data-counter>${f.motivation.trim().length}</span>/300</p></div>${err('motivation')}</div>
         <div class="field free"><span class="label" id="l-free">비는 시간대 <em>선택</em></span>
           <p class="hint">정해진 일정이 맞지 않을 때, 다른 시간에 모임을 열 수 있는지 살펴보려고 여쭤봐요. 시간을 낼 수 있는 칸을 눌러주세요. 비워 두셔도 신청에는 문제없어요.</p>
@@ -466,7 +468,8 @@
     try {
       const j = await UI.api('/api/public/applications', { method: 'POST', body: JSON.stringify({
         schedule_id: s.id, name: S.form.name.trim(), age: Number(S.form.age), job: S.form.job,
-        mbti: S.form.mbti === '모름' ? '' : S.form.mbti, phone: S.form.phone, motivation: S.form.motivation.trim(), marketing_ok: S.form.agreeMarketing,
+        mbti: S.form.mbti === '모름' ? '' : S.form.mbti, phone: S.form.phone, kakao_id: S.form.kakao_id.trim(), instagram_id: S.form.instagram_id.trim(), motivation: S.form.motivation.trim(), marketing_ok: S.form.agreeMarketing,
+        privacy_consent: S.form.agreeRequired, privacy_consent_version: TT.PRIVACY_CONSENT_VERSION,
         preferred_times: [...S.form.free], // 신청자가 비는 시간대(정해진 일정 밖에 다른 시간을 잡을 때 참고)
         selection_method: S.find.randomId === g.id ? '랜덤' : '직접', ad_source: S.ad.source,
       }) });
@@ -482,7 +485,7 @@
     }
   };
   // 화면 순서대로 첫 오류 항목에 포커스한다. 직업은 입력칸이 없어 선택 버튼으로 보낸다
-  const ERROR_ORDER = [['name', '#f-name'], ['age', '#f-age'], ['job', '[data-key="job"]'], ['phone', '#f-phone'], ['motivation', '#f-mot'], ['agreeRequired', '[data-agree="agreeRequired"]']];
+  const ERROR_ORDER = [['name', '#f-name'], ['age', '#f-age'], ['job', '[data-key="job"]'], ['phone', '#f-phone'], ['kakao_id', '#f-kakao'], ['instagram_id', '#f-instagram'], ['motivation', '#f-mot'], ['agreeRequired', '[data-agree="agreeRequired"]']];
   function focusFirstError() {
     const hit = ERROR_ORDER.find(([k]) => S.errors[k]);
     if (hit) document.querySelector(hit[1])?.focus();

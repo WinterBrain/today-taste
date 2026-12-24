@@ -63,8 +63,8 @@ const tgAlert = text => { const t=process.env.TELEGRAM_BOT_TOKEN, c=process.env.
 const appLine = id => { const r=db.prepare('SELECT a.name,a.age,g.name gname,s.date,s.start_time FROM applications a JOIN groups g ON g.id=a.group_id JOIN schedules s ON s.id=a.schedule_id WHERE a.id=?').get(id); return r?`${r.gname}\n${r.date} ${r.start_time} · ${r.name}(${r.age})`:''; };
 const notify = (applicationId,type,payload={}) => db.prepare('INSERT INTO notifications(application_id,type,payload,status) VALUES(?,?,?,?)').run(applicationId,type,JSON.stringify(payload),'queued');
 // 이름 가림·직업 목록은 신청자 화면과 같은 규칙을 쓰도록 core.js 에서 가져온다
-const {maskName,JOBS,NAME_MAX,cleanFreeSlots} = require('./public/assets/js/core.js');
-const {LINK_VALID_SQL,purgeApplication,runRetention} = require('./lib/retention');
+const {maskName,JOBS,NAME_MAX,cleanFreeSlots,instagramId,kakaoId,INSTAGRAM_ID_ERROR,KAKAO_ID_ERROR,PRIVACY_CONSENT_VERSION} = require('./public/assets/js/core.js');
+const {LINK_VALID_SQL,ACTUAL_PAYMENT_SQL,purgeApplication,runRetention} = require('./lib/retention');
 const scheduleError = b => !/^\d{4}-\d{2}-\d{2}$/.test(String(b.date||''))||!/^\d{2}:\d{2}$/.test(String(b.start_time||''))||!/^\d{2}:\d{2}$/.test(String(b.end_time||'')) ? '날짜는 YYYY-MM-DD, 시간은 HH:MM 형식이어야 합니다.' : !String(b.place||'').trim() ? '장소가 필요합니다.' : !(Number.isInteger(Number(b.capacity))&&Number(b.capacity)>=1) ? '정원은 1명 이상이어야 합니다.' : !(Number(b.fee)>=0) ? '참가비는 0원 이상이어야 합니다.' : null;
 const paymentInfo = () => process.env.PAYMENT_ACCOUNT ? {bank:process.env.PAYMENT_BANK||'',account:process.env.PAYMENT_ACCOUNT,holder:process.env.PAYMENT_HOLDER||''} : null;
 const PUBLIC_REVIEW_WHERE = "r.publish_ok=1 AND r.hidden=0 AND trim(r.text)<>''";
@@ -131,12 +131,16 @@ app.post('/api/public/applications',(req,res)=>{
   if(!JOBS.includes(b.job)) return res.status(400).json({error:'직업을 목록에서 골라주세요.'});
   if(!Number.isInteger(age)||age<19||age>35) return res.status(400).json({error:'만 19~35세만 신청할 수 있어요.'});
   if(!/^010-\d{4}-\d{4}$/.test(phone)) return res.status(400).json({error:'휴대폰 번호를 010-0000-0000 형식으로 입력해 주세요.'});
+  const instagram=instagramId(b.instagram_id), kakao=kakaoId(b.kakao_id);
+  if(instagram===null) return res.status(400).json({error:INSTAGRAM_ID_ERROR});
+  if(kakao===null) return res.status(400).json({error:KAKAO_ID_ERROR});
   if(motivation.length<10||motivation.length>300) return res.status(400).json({error:'신청 이유를 10자 이상 300자 이하로 적어주세요.'});
   const freeTimes=cleanFreeSlots(b.preferred_times);
   if(!freeTimes) return res.status(400).json({error:'비는 시간대 형식이 올바르지 않아요. 화면에서 다시 골라주세요.'});
+  if(b.privacy_consent!==true||b.privacy_consent_version!==PRIVACY_CONSENT_VERSION) return res.status(400).json({error:'최신 개인정보 수집·이용 안내에 동의해 주세요. 안내가 바뀌었다면 페이지를 새로고침해 주세요.'});
   try{
-    const r=db.prepare(`INSERT INTO applications(group_id,schedule_id,name,age,job,mbti,phone,ad_source,preferred_times,selection_method,motivation,marketing_ok)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(s.group_id,s.id,name,age,String(b.job).trim(),String(b.mbti||'').toUpperCase().trim(),phone,String(b.ad_source||'직접/기타'),JSON.stringify(freeTimes),String(b.selection_method||'직접'),motivation,b.marketing_ok?1:0);
+    const r=db.prepare(`INSERT INTO applications(group_id,schedule_id,name,age,job,mbti,phone,ad_source,preferred_times,selection_method,motivation,marketing_ok,instagram_id,kakao_id,privacy_consent_version)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(s.group_id,s.id,name,age,String(b.job).trim(),String(b.mbti||'').toUpperCase().trim(),phone,String(b.ad_source||'직접/기타'),JSON.stringify(freeTimes),String(b.selection_method||'직접'),motivation,b.marketing_ok?1:0,instagram,kakao,PRIVACY_CONSENT_VERSION);
     audit(null,'application_created','application',r.lastInsertRowid,{schedule_id:s.id}); tgAlert(`📝 새 신청이 들어왔어요\n${appLine(r.lastInsertRowid)}\n운영콘솔에서 확인: ${ADMIN_URL}`); res.json({ok:true,id:r.lastInsertRowid,status:'접수'});
   }catch(e){ if(String(e.message).includes('UNIQUE')) return res.status(409).json({error:'이미 이 일정에 같은 번호로 신청했어요. 신청 현황은 인스타그램 DM으로 문의해 주세요.'}); throw e; }
 });
@@ -155,7 +159,7 @@ app.post('/api/public/participation/:token',(req,res)=>{
   // 무료(0원) 일정은 입금 단계 없이 바로 확정한다(정원이 찼으면 거절)
   if(Number(a.fee)===0){ const c=db.prepare("SELECT COUNT(*) c FROM applications a JOIN schedules s ON s.id=a.schedule_id WHERE a.schedule_id=? AND a.status IN ('확정','참석완료','평가완료')").get(a.schedule_id).c; const cap=db.prepare('SELECT capacity FROM schedules WHERE id=?').get(a.schedule_id).capacity;
     if(c>=cap) return res.status(400).json({error:'아쉽게도 정원이 먼저 찼어요. 인스타그램 DM으로 문의해 주세요.'});
-    db.prepare("UPDATE applications SET status='확정',participation_confirmed_at=datetime('now','localtime'),paid_at=datetime('now','localtime'),payment_deadline=NULL WHERE id=?").run(a.id);
+    db.prepare("UPDATE applications SET status='확정',participation_confirmed_at=datetime('now','localtime'),payment_deadline=NULL WHERE id=?").run(a.id);
     notify(a.id,'payment_confirmed',{free:true}); audit(null,'participation_accepted','application',a.id,{free:true}); tgAlert(`✅ 참여 확정(무료)\n${appLine(a.id)}`); return res.json({ok:true,status:'확정',fee:0}); }
   db.prepare("UPDATE applications SET status='입금대기',participation_confirmed_at=datetime('now','localtime'),payment_deadline=datetime('now','localtime','+10 hours') WHERE id=?").run(a.id);
   notify(a.id,'payment_instruction',{manual:true}); audit(null,'participation_accepted','application',a.id); tgAlert(`💳 참여 수락, 입금 대기\n${appLine(a.id)}`); const n=db.prepare("SELECT a.payment_deadline,CAST(ROUND((julianday(a.payment_deadline)-julianday('now','localtime'))*86400) AS INTEGER) payment_seconds_left FROM applications a WHERE a.id=?").get(a.id); res.json({ok:true,status:'입금대기',paymentDeadline:n.payment_deadline,paymentSecondsLeft:n.payment_seconds_left,payment:paymentInfo(),fee:a.fee});
@@ -206,8 +210,8 @@ app.post('/api/admin/applications/:id/attendance',auth,(req,res)=>{
 
 // 정보주체의 삭제 요청 처리. 입금 기록이 있으면 전자상거래법상 5년 보존 의무가 있어 거절한다(개인정보 보호법 제36조 제1항 단서)
 app.post('/api/admin/applications/:id/purge',auth,adminOnly,(req,res)=>{
-  const a=db.prepare('SELECT * FROM applications WHERE id=?').get(Number(req.params.id)); if(!a) return res.status(404).json({error:'신청자를 찾을 수 없습니다.'});
-  if(a.paid_at) return res.status(400).json({error:'입금 기록이 있는 신청은 법령에 따라 5년간 보존해야 해서 파기할 수 없습니다. 마케팅 수신 동의만 철회할 수 있습니다.'});
+  const a=db.prepare(`SELECT id,status,(${ACTUAL_PAYMENT_SQL}) has_actual_payment FROM applications WHERE id=?`).get(Number(req.params.id)); if(!a) return res.status(404).json({error:'신청자를 찾을 수 없습니다.'});
+  if(a.has_actual_payment) return res.status(400).json({error:'입금 기록이 있는 신청은 법령에 따라 5년간 보존해야 해서 파기할 수 없습니다. 마케팅 수신 동의만 철회할 수 있습니다.'});
   if(['승인','입금대기','확정'].includes(a.status)) return res.status(400).json({error:'진행 중인 신청은 먼저 거절 처리한 뒤 파기하세요.'});
   purgeApplication(db,a.id); audit(req.user.id,'purge_application','application',a.id); res.json({ok:true});
 });

@@ -134,6 +134,21 @@
 
   const JOBS = ['대학생', '직장인', '프리랜서', '기타'];
   const NAME_MAX = 20;
+  const PRIVACY_CONSENT_VERSION = 'application-social-ids-v1';
+  const KAKAO_ID_MAX = 50;
+  const INSTAGRAM_ID_MAX = 30;
+  const instagramId = value => {
+    const id = typeof value === 'string' ? value.trim().replace(/^@/, '') : '';
+    return id.length <= INSTAGRAM_ID_MAX && /^[a-z0-9._]+$/i.test(id) && /[a-z0-9_]/i.test(id) ? id : null;
+  };
+  const kakaoId = value => {
+    if (value === undefined) return '';
+    if (typeof value !== 'string') return null;
+    const id = value.trim();
+    return id.length <= KAKAO_ID_MAX && !/[\s\p{Cc}\p{Cf}]/u.test(id) ? id : null;
+  };
+  const INSTAGRAM_ID_ERROR = '인스타 아이디를 입력해 주세요. (영문·숫자·밑줄·마침표, 최대 30자)';
+  const KAKAO_ID_ERROR = '카톡 아이디는 공백 없이 50자 이내로 입력해 주세요.';
   // 서버(/api/public/applications)와 같은 규칙. 키가 없으면 통과.
   function validateApply(f) {
     const e = {}; const age = Number(f.age); const mot = String(f.motivation || '').trim(); const name = String(f.name || '').trim();
@@ -142,6 +157,8 @@
     if (!Number.isInteger(age) || age < 19 || age > 35) e.age = '만 19~35세만 신청할 수 있어요.';
     if (!JOBS.includes(f.job)) e.job = '직업을 선택해 주세요.';
     if (!/^010-\d{4}-\d{4}$/.test(f.phone || '')) e.phone = '010-0000-0000 형식으로 입력해 주세요.';
+    if (instagramId(f.instagram_id) === null) e.instagram_id = INSTAGRAM_ID_ERROR;
+    if (kakaoId(f.kakao_id) === null) e.kakao_id = KAKAO_ID_ERROR;
     if (mot.length < 10) e.motivation = '신청 이유를 10자 이상 적어주세요.';
     else if (mot.length > 300) e.motivation = '300자 이내로 줄여주세요.';
     if (!f.agreeRequired) e.agreeRequired = '필수 동의가 필요해요.';
@@ -177,6 +194,7 @@
     return { expired: false, text: `${pad(Math.floor(t / 3600))}:${pad(Math.floor((t % 3600) / 60))}:${pad(t % 60)}` };
   }
 
-  const TT = { esc, won, parseDate, parseSqlDateTime, dowKo, fmtDateShort, fmtDateLong, todayStr, daysBetween, timeLabel, timeRange, dayBucket, band, cellKey, FREE_DAYS, FREE_STARTS, freeKey, freeLabel, cleanFreeSlots, formatFreeSlots, seatInfo, parseStep, listOf, pairsOf, parseHash, formatPhone, caretAfterDigits, maskName, REFUND_RULES, JOBS, NAME_MAX, LOGO_SVG, LOGO_TAGLINE, LOGO_HTML, LOGO_MONO_HTML, validateApply, openSchedules, nextSchedule, matchesFilter, countdown, deadlineFromSeconds, clockLabel };
+  const TT = { esc, won, parseDate, parseSqlDateTime, dowKo, fmtDateShort, fmtDateLong, todayStr, daysBetween, timeLabel, timeRange, dayBucket, band, cellKey, FREE_DAYS, FREE_STARTS, freeKey, freeLabel, cleanFreeSlots, formatFreeSlots, seatInfo, parseStep, listOf, pairsOf, parseHash, formatPhone, caretAfterDigits, maskName, REFUND_RULES, JOBS, NAME_MAX, KAKAO_ID_MAX, INSTAGRAM_ID_MAX, instagramId, kakaoId, INSTAGRAM_ID_ERROR, KAKAO_ID_ERROR, LOGO_SVG, LOGO_TAGLINE, LOGO_HTML, LOGO_MONO_HTML, validateApply, openSchedules, nextSchedule, matchesFilter, countdown, deadlineFromSeconds, clockLabel };
+  TT.PRIVACY_CONSENT_VERSION = PRIVACY_CONSENT_VERSION;
   if (typeof module !== 'undefined' && module.exports) module.exports = TT; else root.TT = TT;
 })(typeof window !== 'undefined' ? window : globalThis);
